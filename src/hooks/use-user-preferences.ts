@@ -1,24 +1,21 @@
-import { doc, getDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { useFirebase } from '../firebase';
+import { getUserProfile } from '@/lib/storage/profile-storage-service';
 
 export function useUserPreferences() {
-  const { firestore, user } = useFirebase();
+  const { user } = useFirebase();
   const [currency, setCurrency] = useState('USD');
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (user && firestore) {
-      const docRef = doc(firestore, `users/${user.uid}/preferences/general`);
-      getDoc(docRef)
-        .then(docSnap => {
-          if (docSnap.exists()) {
-            setCurrency(docSnap.data().currency || 'USD');
-          }
-        })
-        .finally(() => setIsLoading(false));
+    if (user) {
+      const profile = getUserProfile(user.uid);
+      if (profile?.currency) {
+        setCurrency(profile.currency);
+      }
+      setIsLoading(false);
     }
-  }, [user, firestore]);
+  }, [user]);
 
   return { currency, isLoading };
 }

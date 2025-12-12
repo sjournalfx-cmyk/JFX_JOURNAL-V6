@@ -165,33 +165,51 @@ export class CTraderWebSocketClient {
     });
   }
 
-  public async sendAndAwaitResponse(message: { encode: () => { finish: () => Uint8Array; }; }, requestPayloadType: ProtoOAPayloadType, responsePayloadType: ProtoOAPayloadType): Promise<any> {
+  public async sendAndAwaitResponse(message: { encode: () => { finish: () => Uint8Array; }; }, requestPayloadType: ProtoOAPayloadType, responsePayloadType: ProtoOAPayloadType, timeout: number = 30000): Promise<any> {
     return new Promise((resolve, reject) => {
       if (!this.ws) {
         return reject(new Error('WebSocket not connected.'));
       }
 
       const clientMsgId = this.generateClientMsgId();
-      this.sendCtaderMessage(message, requestPayloadType, clientMsgId);
+      
+      // Set up timeout
+      const timeoutId = setTimeout(() => {
+        this.ws?.off('message', messageHandler);
+        reject(new Error(`Request timeout after ${timeout}ms for ${requestPayloadType}`));
+      }, timeout);
 
       const messageHandler = (event: WebSocket.MessageEvent) => {
-        const buffer = new Uint8Array(event.data as ArrayBuffer);
-        const decodedMessage = ProtoMessage.decode(buffer);
+        try {
+          const buffer = new Uint8Array(event.data as ArrayBuffer);
+          const decodedMessage = ProtoMessage.decode(buffer);
 
-        if (decodedMessage.clientMsgId === clientMsgId) {
-          this.ws?.off('message', messageHandler);
-          if (decodedMessage.payloadType === responsePayloadType) {
-            resolve(decodedMessage.payload);
-          } else if (decodedMessage.payloadType === ProtoOAPayloadType.ERROR_RES) {
-            const errorRes = ProtoErrorRes.decode(decodedMessage.payload);
-            reject(new Error(`cTrader API Error for ${requestPayloadType}: ${errorRes.description}`));
-          } else {
-            reject(new Error(`Unexpected response payload type: ${decodedMessage.payloadType}`));
+          if (decodedMessage.clientMsgId === clientMsgId) {
+            clearTimeout(timeoutId);
+            this.ws?.off('message', messageHandler);
+            if (decodedMessage.payloadType === responsePayloadType) {
+              resolve(decodedMessage.payload);
+            } else if (decodedMessage.payloadType === ProtoOAPayloadType.ERROR_RES) {
+              const errorRes = ProtoErrorRes.decode(decodedMessage.payload);
+              reject(new Error(`cTrader API Error for ${requestPayloadType}: ${errorRes.description}`));
+            } else {
+              reject(new Error(`Unexpected response payload type: ${decodedMessage.payloadType}`));
+            }
           }
+        } catch (error: any) {
+          clearTimeout(timeoutId);
+          this.ws?.off('message', messageHandler);
+          reject(new Error(`Failed to decode message: ${error?.message || 'Unknown error'}`));
         }
       };
 
-      this.ws.on('message', messageHandler);
+      try {
+        this.sendCtaderMessage(message, requestPayloadType, clientMsgId);
+        this.ws.on('message', messageHandler);
+      } catch (error: any) {
+        clearTimeout(timeoutId);
+        reject(new Error(`Failed to send message: ${error?.message || 'Unknown error'}`));
+      }
     });
   }
 

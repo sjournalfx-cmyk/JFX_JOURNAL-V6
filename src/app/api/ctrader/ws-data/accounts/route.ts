@@ -16,9 +16,20 @@ export async function GET(req: NextRequest) {
   try {
     let tokens = await getUserTokens(userId);
 
-    // TODO: Implement token refresh logic if accessToken is expired
     if (!tokens || !tokens.accessToken) {
       return new NextResponse('cTrader tokens not found for user.', { status: 404 });
+    }
+
+    // Check if token is expired and refresh if needed
+    const tokenAge = Date.now() - tokens.tokenIssuedAt;
+    const tokenExpiryMs = tokens.expiresIn * 1000;
+    if (tokenAge >= tokenExpiryMs - 60000) { // Refresh if less than 1 minute remaining
+      try {
+        tokens = await refreshAccessToken(userId, tokens.refreshToken);
+      } catch (refreshError) {
+        console.error('Failed to refresh token:', refreshError);
+        return new NextResponse('cTrader token expired and refresh failed. Please reconnect.', { status: 401 });
+      }
     }
 
     const clientId = process.env.NEXT_PUBLIC_CTRADER_CLIENT_ID;

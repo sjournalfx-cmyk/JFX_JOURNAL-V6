@@ -14,6 +14,19 @@ export async function GET(req: NextRequest) {
     return new NextResponse('Account ID, fromTimestamp, and toTimestamp are required.', { status: 400 });
   }
 
+  // Validate and parse numeric parameters
+  const accountId = parseInt(ctidTraderAccountId, 10);
+  const fromTs = parseInt(fromTimestamp, 10);
+  const toTs = parseInt(toTimestamp, 10);
+
+  if (isNaN(accountId) || isNaN(fromTs) || isNaN(toTs)) {
+    return new NextResponse('Invalid numeric parameters provided.', { status: 400 });
+  }
+
+  if (fromTs >= toTs) {
+    return new NextResponse('fromTimestamp must be less than toTimestamp.', { status: 400 });
+  }
+
   const userId = await getAuthenticatedUser(req);
 
   if (!userId) {
@@ -22,9 +35,20 @@ export async function GET(req: NextRequest) {
 
   let tokens = await getUserTokens(userId);
 
-  // TODO: Implement token refresh logic if accessToken is expired
   if (!tokens || !tokens.accessToken) {
     return new NextResponse('cTrader tokens not found for user.', { status: 404 });
+  }
+
+  // Check if token is expired and refresh if needed
+  const tokenAge = Date.now() - tokens.tokenIssuedAt;
+  const tokenExpiryMs = tokens.expiresIn * 1000;
+  if (tokenAge >= tokenExpiryMs - 60000) { // Refresh if less than 1 minute remaining
+    try {
+      tokens = await refreshAccessToken(userId, tokens.refreshToken);
+    } catch (refreshError) {
+      console.error('Failed to refresh token:', refreshError);
+      return new NextResponse('cTrader token expired and refresh failed. Please reconnect.', { status: 401 });
+    }
   }
 
   const clientId = process.env.NEXT_PUBLIC_CTRADER_CLIENT_ID;
@@ -39,9 +63,9 @@ export async function GET(req: NextRequest) {
     wsClient = new CTraderWebSocketClient('live'); // Assuming 'live' for now, could be dynamic
     await wsClient.connect();
     await wsClient.applicationAuth(clientId, clientSecret);
-    await wsClient.accountAuth(parseInt(ctidTraderAccountId), tokens.accessToken);
+    await wsClient.accountAuth(accountId, tokens.accessToken);
 
-    const dealListRes = await wsClient.getDealList(parseInt(ctidTraderAccountId), parseInt(fromTimestamp), parseInt(toTimestamp));
+    const dealListRes = await wsClient.getDealList(accountId, fromTs, toTs);
 
     const deals: ProtoOADeal[] = dealListRes.deal || [];
     const simplifiedDeals = deals.map(deal => ({

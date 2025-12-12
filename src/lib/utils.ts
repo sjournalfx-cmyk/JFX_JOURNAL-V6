@@ -8,3 +8,6 @@ export function cn(...inputs: ClassValue[]) {
 export function generateUniqueId(): string {
   return Date.now().toString(36) + Math.random().toString(36).substr(2);
 }
+
+// Re-export validation utilities
+export * from './utils/validation';

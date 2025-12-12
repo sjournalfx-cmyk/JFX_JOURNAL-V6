@@ -1,32 +1,17 @@
 
 'use client';
 
-import React, { useState, useEffect} from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import TableEditor from '@/components/TableEditor';
 import DiagramEditor from '@/components/DiagramEditor';
+import { useTheme } from '@/hooks/use-theme';
 
 type Tab = 'tables' | 'diagrams';
 
 export default function TablesDiagramsPage(): JSX.Element {
     const [activeTab, setActiveTab] = useState<Tab>('tables');
-    const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
-
-    useEffect(() => {
-        const isDark = document.documentElement.classList.contains('dark');
-        setIsDarkMode(isDark);
-
-        const observer = new MutationObserver(() => {
-            setIsDarkMode(document.documentElement.classList.contains('dark'));
-        });
-
-        observer.observe(document.documentElement, {
-            attributes: true,
-            attributeFilter: ['class'],
-        });
-
-        return () => observer.disconnect();
-    }, []);
+    const { isDark: isDarkMode } = useTheme();
 
     const renderContent = (): JSX.Element | null => {
         switch (activeTab) {

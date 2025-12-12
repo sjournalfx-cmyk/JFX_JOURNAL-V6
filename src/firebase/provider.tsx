@@ -1,10 +1,11 @@
 
 'use client';
 
-import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
 import { FirebaseApp } from 'firebase/app';
 import { getAuth, Auth, onAuthStateChanged, User } from 'firebase/auth';
-import { getFirestore, Firestore, DocumentReference, Query, onSnapshot, doc, getDoc, getDocs } from 'firebase/firestore';
+import { getFirestore, Firestore } from 'firebase/firestore';
+import { useLocalDoc, useLocalCollection } from '@/hooks/use-local-storage-data';
 
 interface FirebaseContextValue {
   firebaseApp: FirebaseApp | null;
@@ -75,92 +76,22 @@ export const useFirestore = () => {
   return firestore;
 };
 
-export function useDoc<T>(ref: DocumentReference | null) {
-  const [state, setState] = useState<{ data: T | null; isLoading: boolean; error: Error | null }>({
-    data: null,
-    isLoading: true,
-    error: null,
-  });
-
-  const refetch = useCallback(async () => {
-    if(!ref) return;
-    setState(prev => ({...prev, isLoading: true}));
-    try {
-        const docSnap = await getDoc(ref);
-         setState({
-          data: docSnap.exists() ? ({ id: docSnap.id, ...docSnap.data() } as T) : null,
-          isLoading: false,
-          error: null,
-        });
-    } catch(error: any) {
-        setState({data: null, isLoading: false, error});
-    }
-  }, [ref]);
-
-  useEffect(() => {
-    if (!ref) {
-      setState({ data: null, isLoading: false, error: null });
-      return;
-    }
-    const unsubscribe = onSnapshot(
-      ref,
-      (docSnap) => {
-        setState({
-          data: docSnap.exists() ? ({ id: docSnap.id, ...docSnap.data() } as T) : null,
-          isLoading: false,
-          error: null,
-        });
-      },
-      (error) => {
-        console.error(`Error fetching doc:`, error);
-        setState({ data: null, isLoading: false, error });
-      }
-    );
-    return () => unsubscribe();
-  }, [ref]);
-
-  return {...state, refetch};
+// MIGRATED TO LOCALSTORAGE
+export function useDoc<T>(ref: any) {
+  return useLocalDoc<T>(ref);
 }
 
-export function useCollection<T>(queryRef: Query | null) {
-  const [state, setState] = useState<{ data: T[] | null; isLoading: boolean; error: Error | null }>({
-    data: null,
-    isLoading: true,
-    error: null,
-  });
-  
-  const refetch = useCallback(async () => {
-    if (!queryRef) return;
-    setState(prev => ({ ...prev, isLoading: true }));
-    try {
-        const querySnapshot = await getDocs(queryRef);
-        const data = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as T));
-        setState({ data, isLoading: false, error: null });
-    } catch (error: any) {
-        setState({ data: null, isLoading: false, error });
-    }
-  }, [queryRef]);
-
-  useEffect(() => {
-    if (!queryRef) {
-      setState({ data: null, isLoading: false, error: null });
-      return;
-    }
-    const unsubscribe = onSnapshot(
-      queryRef,
-      (querySnapshot) => {
-        const data = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as T));
-        setState({ data, isLoading: false, error: null });
-      },
-      (error) => {
-        console.error(`Error fetching collection:`, error);
-        setState({ data: null, isLoading: false, error });
-      }
-    );
-    return () => unsubscribe();
-  }, [queryRef]);
-
-  return {...state, refetch};
+// MIGRATED TO LOCALSTORAGE
+export function useCollection<T>(queryRef: any) {
+  const result = useLocalCollection<T>(queryRef);
+  return {
+    ...result,
+    data: result.data || [],
+    refetch: () => {
+      // Trigger re-render by dispatching storage event
+      window.dispatchEvent(new Event('localStorageUpdate'));
+    },
+  };
 }
 
 export function useMemoFirebase<T>(factory: () => T, deps: any[]): T {

@@ -3,34 +3,39 @@ import { z } from 'zod';
 
 // Zod schemas
 export const tradeSchema = z.object({
-  pair: z.string().min(1, 'Currency pair is required'), // Changed from currencyPair to pair
-  date: z.string().optional(), // Added for consistency with form
-  time: z.string().optional(), // Added for consistency with form
-  session: z.string().optional(), // Added for consistency with form
-  direction: z.enum(['Long', 'Short']), // Changed to match form values
-  entryPrice: z.number().positive('Entry price must be positive'),
-  exitPrice: z.number().positive('Exit price must be positive').optional(), // Made optional
+  currencyPair: z.string().min(1, 'Currency pair is required'),
+  dateTime: z.union([z.date(), z.string()]).optional(), // Date object or ISO string
+  date: z.string().optional(), // Added for compatibility with TradeHistoryPage
+  time: z.string().optional(), // Added for compatibility with TradeHistoryPage
+  tradingSession: z.string().optional(),
+  direction: z.enum(['Long', 'Short']),
+  entryPrice: z.number().optional(),
+  exitPrice: z.number().optional(),
   stopLoss: z.number().optional(),
   takeProfit: z.number().optional(),
-  result: z.enum(['Win', 'Loss', 'BE', 'Pending']), // Changed from outcome to result and values
-  pnl: z.number().optional(), // Made optional
-  rr: z.number().optional(), // Added
-  rating: z.number().min(0).max(5).optional(), // Changed min to 0, made optional
-  emotions: z.array(z.string()).optional(), // Added
-  notes: z.string().optional(), // Changed from detailedNotes to notes
+  outcome: z.enum(['win', 'loss', 'breakeven']).optional(),
+  pnl: z.number().optional(),
+  positionSize: z.number().optional(),
+  tradingStrategy: z.string().optional(),
+  mindset: z.string().optional(),
+  adherence: z.enum(['exact', 'minor', 'major', 'none']).optional(),
+  starRating: z.number().min(0).max(5).optional(),
+  detailedNotes: z.string().optional(),
+  entryComment: z.string().optional(),
   exitComment: z.string().optional(),
-  planAdherence: z.enum(['Followed Exactly', 'Minor Deviation', 'Major Deviation', 'No Plan']), // Changed from adherence and values
-  tradingMistake: z.string().optional(), // Added
-  mindset: z.string().optional(), // Changed to string, made optional
+  deviationExplanation: z.string().optional(),
+  tradingMistake: z.string().optional(),
   tags: z.array(z.string()).optional(),
+  linkedRules: z.array(z.string()).optional(),
   voiceMemoUrl: z.string().nullable().optional(),
-  beforeScreenshot: z.string().nullable().optional(), // Changed from beforeScreenshotUrl
-  afterScreenshot: z.string().nullable().optional(), // Changed from afterScreenshotUrl
+  beforeScreenshotUrl: z.string().nullable().optional(),
+  afterScreenshotUrl: z.string().nullable().optional(),
+  mediaUrls: z.array(z.string()).optional(),
   createdAt: z.any().optional(), // Firestore Timestamp
   updatedAt: z.any().optional(), // Firestore Timestamp
   entryTimestamp: z.any().optional(), // Firestore Timestamp
   exitTimestamp: z.any().optional(), // Firestore Timestamp
-  userId: z.string().optional(), // Added
+  userId: z.string().optional(),
 });
 
 export type Trade = z.infer<typeof tradeSchema> & { id: string };
@@ -76,6 +81,12 @@ export interface Note {
   tags: string[];
   color: 'yellow' | 'blue' | 'green' | 'purple' | 'rose' | 'gray';
   isPinned?: boolean;
+  type?: 'rule' | 'checklist' | 'note' | 'observation';
+  isActive?: boolean;
+  linkedRules?: string[];
+  userId?: string;
+  createdAt?: any;
+  updatedAt?: any;
 }
 
 export interface TableData {
@@ -92,8 +103,20 @@ export interface TableData {
   updatedAt: any;
 }
 
+export interface Diagram {
+  id: string;
+  userId: string;
+  name: string;
+  code: string;
+  category: string;
+  description?: string;
+  isFavorite?: boolean;
+  createdAt: any;
+  updatedAt: any;
+}
+
 export interface UserAchievements {
-    [badgeName: string]: boolean;
+  [badgeName: string]: boolean;
 }
 
 export interface AccountEvent {
@@ -127,13 +150,13 @@ export interface AnnotationData {
 }
 
 interface DirectionalAnalysis {
-    winRate: number;
-    pnl: number;
-    wins: number;
-    losses: number;
-    avgTrade: number;
-    avgWin: number;
-    avgLoss: number;
+  winRate: number;
+  pnl: number;
+  wins: number;
+  losses: number;
+  avgTrade: number;
+  avgWin: number;
+  avgLoss: number;
 }
 
 export interface ExitAnalysis {
@@ -200,7 +223,7 @@ export interface PerformanceMetrics {
   avgWinPercentage?: number;
   avgLossPercentage?: number;
   jfxScore?: number;
-  [key: string]: any; 
+  [key: string]: any;
 }
 
 export interface AppNotification {
@@ -237,10 +260,10 @@ export interface Feedback {
 }
 
 export interface FeatureUsage {
-    id: string;
-    userId: string;
-    feature: string;
-    timestamp: any;
+  id: string;
+  userId: string;
+  feature: string;
+  timestamp: any;
 }
 
 export interface DailyBias {
@@ -275,19 +298,19 @@ export const accountEventSchema = z.object({
 });
 
 export const announcementSchema = z.object({
-    title: z.string().min(1, "Title is required."),
-    content: z.string().min(1, "Content is required."),
-    status: z.enum(['draft', 'published']),
-    publishDate: z.date(),
+  title: z.string().min(1, "Title is required."),
+  content: z.string().min(1, "Content is required."),
+  status: z.enum(['draft', 'published']),
+  publishDate: z.date(),
 });
 
 export const feedbackSchema = z.object({
-    userId: z.string(),
-    userEmail: z.string().email(),
-    type: z.enum(['bug', 'suggestion', 'other']),
-    title: z.string().min(5, "Title must be at least 5 characters.").max(100, "Title must be at most 100 characters."),
-    description: z.string().min(20, "Description must be at least 20 characters.").max(1000, "Description must be at most 1000 characters."),
-    status: z.enum(['pending', 'resolved', 'ignored']),
+  userId: z.string(),
+  userEmail: z.string().email(),
+  type: z.enum(['bug', 'suggestion', 'other']),
+  title: z.string().min(5, "Title must be at least 5 characters.").max(100, "Title must be at most 100 characters."),
+  description: z.string().min(20, "Description must be at least 20 characters.").max(1000, "Description must be at most 1000 characters."),
+  status: z.enum(['pending', 'resolved', 'ignored']),
 });
 
 export type AnnouncementType = z.infer<typeof announcementSchema>;

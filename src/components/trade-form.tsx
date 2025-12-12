@@ -24,7 +24,7 @@ import { format, startOfMonth, endOfMonth, setHours, setMinutes } from "date-fns
 import { tradeSchema, type Trade, type UserProfile } from "@/lib/types";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { Timestamp, where, getCountFromServer, query, collection } from "firebase/firestore";
+// Removed Firestore imports - now using localStorage
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { getUserNotesQuery } from "@/lib/firebase/trading-service";
 import { Note } from "@/lib/types";
@@ -49,7 +49,7 @@ interface TradeFormProps {
 const defaultValues = {
   currencyPair: "",
   dateTime: new Date(),
-  direction: "long" as const,
+  direction: "Long" as const,
   entryPrice: "" as unknown as number,
   exitPrice: "" as unknown as number,
   stopLoss: "" as unknown as number,
@@ -100,14 +100,15 @@ const tradingMistakes = [
 export function TradeForm({ trade, onSave, onCancel, onValuesChange, userProfile }: TradeFormProps) {
   const [currentStep, setCurrentStep] = useState(1);
   const { toast } = useToast();
-  const { firestore, user } = useFirebase();
+  const { user } = useFirebase();
   const [tagInput, setTagInput] = useState("");
   const [monthlyTradeCount, setMonthlyTradeCount] = useState(0);
   const [isLoadingTradeCount, setIsLoadingTradeCount] = useState(true);
 
-  const isFreePlan = userProfile?.plan === 'free';
-  const isPremiumOrPro = userProfile?.plan === 'pro' || userProfile?.plan === 'premium';
-  const tradeLimitExceeded = isFreePlan && monthlyTradeCount >= MONTHLY_TRADE_LIMIT_FREE;
+  // All users have premium access - no restrictions
+  const isFreePlan = false;
+  const isPremiumOrPro = true;
+  const tradeLimitExceeded = false;
   
   const form = useForm<z.infer<typeof tradeSchema>>({
     resolver: zodResolver(tradeSchema),
@@ -116,45 +117,14 @@ export function TradeForm({ trade, onSave, onCancel, onValuesChange, userProfile
   });
 
   const notesQuery = useMemoFirebase(() => {
-    if (!user?.uid || !firestore) return null;
-    return getUserNotesQuery(firestore, user.uid);
-  }, [firestore, user?.uid]);
+    if (!user?.uid) return null;
+    return getUserNotesQuery(null, user.uid);
+  }, [user?.uid]);
   
-  const tradesQuery = useMemoFirebase(() => {
-    if (!user?.uid || !firestore || !isFreePlan || trade) return null; // Don't fetch for edits or non-free users
-    const now = new Date();
-    const start = startOfMonth(now);
-    const end = endOfMonth(now);
-    return query(
-      collection(firestore, 'users', user.uid, 'trades'),
-      where('dateTime', '>=', start),
-      where('dateTime', '<=', end)
-    );
-  }, [firestore, user?.uid, isFreePlan, trade]);
-
+  // Monthly trade limit removed - all users have premium access
   useEffect(() => {
-    if (isFreePlan && !trade) { // Only check for new trades on free plan
-      const fetchTradeCount = async () => {
-        if (!tradesQuery) {
-          setIsLoadingTradeCount(false);
-          return;
-        };
-        setIsLoadingTradeCount(true);
-        try {
-          const snapshot = await getCountFromServer(tradesQuery);
-          setMonthlyTradeCount(snapshot.data().count);
-        } catch (error) {
-          console.error("Error fetching trade count:", error);
-          toast({ variant: 'destructive', title: "Error", description: "Could not verify monthly trade count." });
-        } finally {
-          setIsLoadingTradeCount(false);
-        }
-      };
-      fetchTradeCount();
-    } else {
-      setIsLoadingTradeCount(false);
-    }
-  }, [isFreePlan, trade, tradesQuery, toast]);
+    setIsLoadingTradeCount(false);
+  }, []);
 
 
   const { data: notes } = useCollection<Note>(notesQuery);
@@ -178,14 +148,18 @@ export function TradeForm({ trade, onSave, onCancel, onValuesChange, userProfile
   useEffect(() => {
     if (trade) {
         const tradeDate = trade.dateTime
-          ? trade.dateTime instanceof Timestamp
-            ? trade.dateTime.toDate()
-            : new Date(trade.dateTime)
+          ? new Date(trade.dateTime)
           : new Date();
+
+        // Normalize direction to match schema (Long/Short with capital letters)
+        const normalizedDirection = trade.direction 
+          ? trade.direction.charAt(0).toUpperCase() + trade.direction.slice(1).toLowerCase()
+          : "Long";
 
         form.reset({
             ...defaultValues,
             ...trade,
+            direction: normalizedDirection === "Long" || normalizedDirection === "Short" ? normalizedDirection : "Long",
             pnl: trade.pnl ?? 0,
             entryPrice: typeof trade.entryPrice === 'number' ? trade.entryPrice : 0,
             exitPrice: typeof trade.exitPrice === 'number' ? trade.exitPrice : 0,
@@ -206,31 +180,37 @@ export function TradeForm({ trade, onSave, onCancel, onValuesChange, userProfile
 
   useEffect(() => {
     const subscription = form.watch((values, { name }) => {
-      onValuesChange?.(values as Partial<Trade>);
-      
-      const pnlValue = typeof values.pnl === 'number' ? values.pnl : parseFloat(values.pnl as unknown as string);
-
-      if (name === "pnl" && !isNaN(pnlValue)) {
-        if (pnlValue > 0 && values.outcome !== "win") {
-          form.setValue("outcome", "win");
-        } else if (pnlValue < 0 && values.outcome !== "loss") {
-          form.setValue("outcome", "loss");
-        } else if (pnlValue === 0 && values.outcome !== "breakeven") {
-          form.setValue("outcome", "breakeven");
-        }
-      }
-
-      if (name === "outcome" && values.pnl !== undefined) {
-        const currentPnl = typeof values.pnl === 'string' ? parseFloat(values.pnl) : values.pnl;
-        if (isNaN(currentPnl)) return;
+      try {
+        onValuesChange?.(values as Partial<Trade>);
         
-        if (values.outcome === "win" && currentPnl < 0) {
-          form.setValue("pnl", Math.abs(currentPnl));
-        } else if (values.outcome === "loss" && currentPnl > 0) {
-          form.setValue("pnl", -Math.abs(currentPnl));
-        } else if (values.outcome === "breakeven" && currentPnl !== 0) {
-          form.setValue("pnl", 0);
+        const pnlValue = typeof values.pnl === 'number' 
+          ? values.pnl 
+          : (typeof values.pnl === 'string' ? parseFloat(values.pnl) : NaN);
+
+        if (name === "pnl" && !isNaN(pnlValue) && isFinite(pnlValue)) {
+          if (pnlValue > 0 && values.outcome !== "win") {
+            form.setValue("outcome", "win");
+          } else if (pnlValue < 0 && values.outcome !== "loss") {
+            form.setValue("outcome", "loss");
+          } else if (pnlValue === 0 && values.outcome !== "breakeven") {
+            form.setValue("outcome", "breakeven");
+          }
         }
+
+        if (name === "outcome" && values.pnl !== undefined && values.pnl !== null) {
+          const currentPnl = typeof values.pnl === 'string' ? parseFloat(values.pnl) : (typeof values.pnl === 'number' ? values.pnl : NaN);
+          if (isNaN(currentPnl) || !isFinite(currentPnl)) return;
+          
+          if (values.outcome === "win" && currentPnl < 0) {
+            form.setValue("pnl", Math.abs(currentPnl));
+          } else if (values.outcome === "loss" && currentPnl > 0) {
+            form.setValue("pnl", -Math.abs(currentPnl));
+          } else if (values.outcome === "breakeven" && currentPnl !== 0) {
+            form.setValue("pnl", 0);
+          }
+        }
+      } catch (error) {
+        console.error('Error in form watch handler:', error);
       }
     });
     return () => subscription.unsubscribe();
@@ -259,14 +239,6 @@ export function TradeForm({ trade, onSave, onCancel, onValuesChange, userProfile
   };
 
   const handleSave = async () => {
-    if (tradeLimitExceeded) {
-        toast({
-            variant: "destructive",
-            title: "Monthly Limit Reached",
-            description: "You have reached your 50 trades/month limit for the Free plan. Please upgrade to log more trades.",
-        });
-        return;
-    }
     const isFormValid = await form.trigger();
     const finalStepFields = stepFields[totalSteps - 1];
     const isFinalStepValid = await form.trigger(finalStepFields as any);
@@ -323,22 +295,6 @@ export function TradeForm({ trade, onSave, onCancel, onValuesChange, userProfile
     <Form {...form}>
       <form className="space-y-6">
 
-        {isFreePlan && !trade && (
-          <Card className="border-blue-200 bg-blue-50/50 dark:border-blue-800 dark:bg-blue-950/20">
-            <CardContent className="p-4 flex items-center justify-between">
-              <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
-                Monthly Trade Limit
-              </p>
-              {isLoadingTradeCount ? (
-                <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
-              ) : (
-                <p className="text-sm font-bold text-blue-800 dark:text-blue-200">
-                  {monthlyTradeCount} / {MONTHLY_TRADE_LIMIT_FREE}
-                </p>
-              )}
-            </CardContent>
-          </Card>
-        )}
 
         {preTradeChecklists.length > 0 && currentStep === 1 && (
           <Card className="border-amber-200 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/20 animate-fade-in">
@@ -400,7 +356,9 @@ export function TradeForm({ trade, onSave, onCancel, onValuesChange, userProfile
                       <FormMessage />
                     </FormItem>
                 )}/>
-                <FormField control={form.control} name="dateTime" render={({ field }) => (
+                <FormField control={form.control} name="dateTime" render={({ field }) => {
+                    const dateValue = field.value instanceof Date ? field.value : (field.value ? new Date(field.value) : new Date());
+                    return (
                     <FormItem>
                         <FormLabel>Date & Time</FormLabel>
                         <div className="flex gap-2">
@@ -408,13 +366,13 @@ export function TradeForm({ trade, onSave, onCancel, onValuesChange, userProfile
                                 <PopoverTrigger asChild>
                                     <Button variant={"outline"} className={cn("w-[240px] justify-start text-left font-normal", !field.value && "text-muted-foreground")}>
                                         <CalendarIcon className="mr-2 h-4 w-4" />
-                                        {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                                        {field.value ? format(dateValue, "PPP") : <span>Pick a date</span>}
                                     </Button>
                                 </PopoverTrigger>
                                 <PopoverContent className="w-auto p-0" align="start">
-                                    <Calendar mode="single" selected={field.value} onSelect={(date) => {
+                                    <Calendar mode="single" selected={dateValue} onSelect={(date) => {
                                         if (date) {
-                                            const current = field.value || new Date();
+                                            const current = dateValue;
                                             const newDate = setMinutes(setHours(date, current.getHours()), current.getMinutes());
                                             field.onChange(newDate);
                                         }
@@ -422,20 +380,20 @@ export function TradeForm({ trade, onSave, onCancel, onValuesChange, userProfile
                                 </PopoverContent>
                             </Popover>
                             <div className="flex items-center gap-1">
-                                <Input type="number" min="0" max="23" className="w-16" placeholder="HH" defaultValue={field.value.getHours()} onChange={(e) => {
-                                    const current = field.value || new Date();
+                                <Input type="number" min="0" max="23" className="w-16" placeholder="HH" defaultValue={dateValue.getHours()} onChange={(e) => {
+                                    const current = dateValue;
                                     field.onChange(setHours(current, parseInt(e.target.value) || 0));
                                 }} />
                                 <span>:</span>
-                                <Input type="number" min="0" max="59" className="w-16" placeholder="MM" defaultValue={field.value.getMinutes()} onChange={(e) => {
-                                    const current = field.value || new Date();
+                                <Input type="number" min="0" max="59" className="w-16" placeholder="MM" defaultValue={dateValue.getMinutes()} onChange={(e) => {
+                                    const current = dateValue;
                                     field.onChange(setMinutes(current, parseInt(e.target.value) || 0));
                                 }} />
                             </div>
                         </div>
                         <FormMessage />
                     </FormItem>
-                )}/>
+                )}}/>
                  <FormField
                   control={form.control}
                   name="tradingSession"
@@ -489,8 +447,8 @@ export function TradeForm({ trade, onSave, onCancel, onValuesChange, userProfile
                       <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl><SelectTrigger><SelectValue placeholder="Select direction" /></SelectTrigger></FormControl>
                         <SelectContent>
-                          <SelectItem value="long">Long</SelectItem>
-                          <SelectItem value="short">Short</SelectItem>
+                          <SelectItem value="Long">Long</SelectItem>
+                          <SelectItem value="Short">Short</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -689,19 +647,10 @@ export function TradeForm({ trade, onSave, onCancel, onValuesChange, userProfile
                   <FormItem>
                     <FormLabel>Voice Memo</FormLabel>
                     <FormControl>
-                        {isPremiumOrPro ? (
-                            <VoiceRecorder 
-                                onSave={(audioUrl) => field.onChange(audioUrl)}
-                                initialUrl={field.value}
-                            />
-                        ) : (
-                            <div className="flex items-center gap-3 p-3 rounded-lg border bg-muted/50">
-                                <Lock className="h-5 w-5 text-muted-foreground"/>
-                                <p className="text-sm text-muted-foreground">
-                                    Voice memos are a Pro/Premium feature. <Link href="/pricing" className="underline text-primary">Upgrade your plan</Link> to use this feature.
-                                </p>
-                            </div>
-                        )}
+                        <VoiceRecorder 
+                            onSave={(audioUrl) => field.onChange(audioUrl)}
+                            initialUrl={field.value}
+                        />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -834,20 +783,13 @@ export function TradeForm({ trade, onSave, onCancel, onValuesChange, userProfile
                     Next <ChevronRight className="h-4 w-4" />
                 </Button>
                 ) : (
-                <Button type="button" onClick={handleSave} disabled={form.formState.isSubmitting || tradeLimitExceeded || isLoadingTradeCount}>
-                    {isLoadingTradeCount ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                    {form.formState.isSubmitting && !isLoadingTradeCount ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                <Button type="button" onClick={handleSave} disabled={form.formState.isSubmitting}>
+                    {form.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                     {trade ? "Update Trade" : "Save Trade"}
                 </Button>
                 )}
             </div>
         </div>
-        {tradeLimitExceeded && (
-            <div className="mt-4 flex items-center justify-center gap-2 rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-center text-sm text-destructive">
-                <AlertCircle className="h-4 w-4" />
-                <span>You have reached your monthly trade limit. Please upgrade to a Pro plan to log more trades.</span>
-            </div>
-        )}
       </form>
     </Form>
   );

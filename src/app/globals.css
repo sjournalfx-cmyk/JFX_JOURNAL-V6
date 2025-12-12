@@ -81,6 +81,126 @@
     --text-color-7: 320 85% 70%;
     --text-color-8: 220 15% 70%;
   }
+
+  /* Solar Flare Theme - Warm and energetic */
+  .theme-solar-flare {
+    --background: 25 95% 8%;
+    --foreground: 45 100% 95%;
+    --card: 25 90% 12%;
+    --card-foreground: 45 100% 95%;
+    --popover: 25 95% 8%;
+    --popover-foreground: 45 100% 95%;
+    --primary: 35 95% 55%;
+    --primary-foreground: 25 95% 8%;
+    --secondary: 30 85% 20%;
+    --secondary-foreground: 45 100% 95%;
+    --muted: 30 85% 20%;
+    --muted-foreground: 45 80% 75%;
+    --accent: 15 95% 60%;
+    --accent-foreground: 25 95% 8%;
+    --destructive: 0 85% 55%;
+    --destructive-foreground: 45 100% 95%;
+    --success: 142.1 70.6% 45.3%;
+    --success-foreground: 45 100% 95%;
+    --border: 30 85% 25%;
+    --input: 30 85% 20%;
+    --ring: 35 95% 55%;
+    --radius: 0.375rem;
+    --chart-1: 15 95% 60%;
+    --chart-2: 35 95% 55%;
+    --chart-3: 50 90% 50%;
+    --chart-4: 25 85% 50%;
+    --chart-5: 40 95% 60%;
+
+    --text-color-1: 15 95% 65%;
+    --text-color-2: 35 95% 60%;
+    --text-color-3: 50 90% 55%;
+    --text-color-4: 140 80% 55%;
+    --text-color-5: 200 90% 60%;
+    --text-color-6: 260 90% 70%;
+    --text-color-7: 320 85% 70%;
+    --text-color-8: 45 80% 80%;
+  }
+
+  /* Ocean Deep Theme - Cool and mysterious */
+  .theme-ocean-deep {
+    --background: 220 50% 8%;
+    --foreground: 200 100% 95%;
+    --card: 220 45% 12%;
+    --card-foreground: 200 100% 95%;
+    --popover: 220 50% 8%;
+    --popover-foreground: 200 100% 95%;
+    --primary: 200 95% 60%;
+    --primary-foreground: 220 50% 8%;
+    --secondary: 220 40% 20%;
+    --secondary-foreground: 200 100% 95%;
+    --muted: 220 40% 20%;
+    --muted-foreground: 200 80% 75%;
+    --accent: 190 90% 55%;
+    --accent-foreground: 220 50% 8%;
+    --destructive: 0 75% 55%;
+    --destructive-foreground: 200 100% 95%;
+    --success: 160 70% 50%;
+    --success-foreground: 200 100% 95%;
+    --border: 220 40% 25%;
+    --input: 220 40% 20%;
+    --ring: 200 95% 60%;
+    --radius: 0.375rem;
+    --chart-1: 200 95% 60%;
+    --chart-2: 190 90% 55%;
+    --chart-3: 180 85% 50%;
+    --chart-4: 170 80% 55%;
+    --chart-5: 210 90% 65%;
+
+    --text-color-1: 200 95% 65%;
+    --text-color-2: 190 90% 60%;
+    --text-color-3: 180 85% 55%;
+    --text-color-4: 160 80% 60%;
+    --text-color-5: 170 90% 65%;
+    --text-color-6: 210 95% 70%;
+    --text-color-7: 250 85% 70%;
+    --text-color-8: 200 80% 80%;
+  }
+
+  /* High Contrast Theme - Maximum readability */
+  .theme-high-contrast {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 0%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 0%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 0%;
+    --primary: 0 0% 0%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 90%;
+    --secondary-foreground: 0 0% 0%;
+    --muted: 0 0% 90%;
+    --muted-foreground: 0 0% 30%;
+    --accent: 0 0% 0%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 100% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 120 100% 25%;
+    --success-foreground: 0 0% 100%;
+    --border: 0 0% 0%;
+    --input: 0 0% 0%;
+    --ring: 0 0% 0%;
+    --radius: 0.375rem;
+    --chart-1: 0 0% 0%;
+    --chart-2: 0 0% 30%;
+    --chart-3: 0 0% 50%;
+    --chart-4: 0 0% 70%;
+    --chart-5: 0 0% 90%;
+
+    --text-color-1: 0 100% 50%;
+    --text-color-2: 30 100% 50%;
+    --text-color-3: 60 100% 30%;
+    --text-color-4: 120 100% 25%;
+    --text-color-5: 200 100% 30%;
+    --text-color-6: 240 100% 50%;
+    --text-color-7: 300 100% 50%;
+    --text-color-8: 0 0% 30%;
+  }
 }
 
 @layer base {

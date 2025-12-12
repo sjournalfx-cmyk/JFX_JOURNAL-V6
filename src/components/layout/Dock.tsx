@@ -11,7 +11,7 @@ import { CalendarIcon, ClipboardIcon, ChatBubbleIcon, Pencil1Icon } from '@radix
 
 // Updated View type to include all pages
 type View = 'dashboard' | 'analytics' | 'trades' | 'charts' | 'ai-insights' 
-  | 'annotate' | 'calculators' | 'calendar' | 'ctrader' | 'discipline' 
+  | 'annotate' | 'calculators' | 'calendar' | 'discipline' 
   | 'goals-targets' | 'log-trade' | 'notes' | 'tables-diagrams' | string;
 
 interface DockProps {
@@ -43,7 +43,6 @@ const secondaryNavItems: DockMenuItem[] = [
     { href: '/discipline', icon: Shield, label: 'Discipline', view: 'discipline' },
     { href: '/goals-targets', icon: Star, label: 'Goals & Targets', view: 'goals-targets' },
     { href: '/calculators', icon: Calculator, label: 'Calculators', view: 'calculators' },
-    { href: '/ctrader', icon: LinkIcon, label: 'Connect to cTrader', view: 'ctrader' },
     { href: '/calendar', icon: CalendarIcon, label: 'Calendar', view: 'calendar' },
 ];
 
@@ -58,9 +57,16 @@ export default function Dock({ onNavigate }: DockProps) {
     if (item.href === '/log-trade') {
         return (
           <div key={item.href} className="relative flex justify-center">
-            <div className="absolute -top-10" onClick={() => onNavigate(item.view!, item.href)}>
-              <Button size="icon" className="w-20 h-20 rounded-full shadow-lg bg-primary hover:bg-primary/90">
-                <Plus className="h-10 w-10" />
+            <div 
+              className="absolute -top-12 cursor-pointer transition-transform hover:scale-110 active:scale-95" 
+              onClick={() => onNavigate(item.view!, item.href)}
+            >
+              <Button 
+                size="icon" 
+                className="w-16 h-16 rounded-full shadow-xl bg-primary hover:bg-primary/90 border-4 border-background"
+                aria-label="Log a new trade"
+              >
+                <Plus className="h-8 w-8" />
               </Button>
             </div>
           </div>
@@ -88,7 +94,7 @@ export default function Dock({ onNavigate }: DockProps) {
             <SheetTrigger asChild key={item.id}>
                 <div className={cn(
                 'flex flex-col items-center justify-center gap-1 p-2 rounded-lg transition-colors w-full h-full cursor-pointer',
-                'text-muted-foreground hover:text-foreground hover:bg-muted',
+                'text-muted-foreground hover:text-foreground hover:bg-muted active:bg-muted/80',
                 )}>
                     <MoreHorizontal className="h-6 w-6" />
                     <span className="text-xs font-medium">More</span>
@@ -112,14 +118,20 @@ export default function Dock({ onNavigate }: DockProps) {
   }
 
   const renderSecondaryNavItem = (item: DockMenuItem) => {
+    const isActive = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
     return (
         <div
             key={item.href}
             onClick={() => { onNavigate(item.view!, item.href); setIsSheetOpen(false); }}
-            className="flex flex-col items-center justify-center gap-2 p-4 rounded-lg bg-muted hover:bg-muted/80"
+            className={cn(
+              "flex flex-col items-center justify-center gap-2 p-4 rounded-lg transition-colors cursor-pointer active:scale-95",
+              isActive 
+                ? "bg-primary/10 border-2 border-primary" 
+                : "bg-muted hover:bg-muted/80 border-2 border-transparent"
+            )}
         >
-            <item.icon className="h-6 w-6 text-muted-foreground" />
-            <span className="text-sm font-medium">{item.label}</span>
+            <item.icon className={cn("h-6 w-6", isActive ? "text-primary" : "text-muted-foreground")} />
+            <span className={cn("text-sm font-medium", isActive && "text-primary")}>{item.label}</span>
         </div>
     );
   }

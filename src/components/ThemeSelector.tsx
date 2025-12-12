@@ -58,7 +58,7 @@ const themes: { id: ThemeType; name: string; icon: any; description: string; req
 
 export default function ThemeSelector({ currentTheme, onThemeChange, className, profile }: ThemeSelectorProps) {
   const CurrentIcon = themes.find(t => t.id === currentTheme)?.icon || MixerHorizontalIcon;
-  const userPlan = 'pro'; // Force userPlan to 'pro' to enable all themes
+  const userPlan = 'premium'; // Unlock all themes
 
   const planHierarchy = {
     free: 0,

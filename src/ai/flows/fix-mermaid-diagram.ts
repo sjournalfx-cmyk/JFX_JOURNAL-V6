@@ -55,7 +55,7 @@ Based on the error, provide the corrected Mermaid code.
 `,
 });
 
-const fixMermaidDiagramFlow = ai.defineFlow(
+export const fixMermaidDiagramFlow = ai.defineFlow(
   {
     name: 'fixMermaidDiagramFlow',
     inputSchema: FixMermaidDiagramInputSchema,

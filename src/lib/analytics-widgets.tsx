@@ -21,6 +21,8 @@ import { Button } from '@/components/ui/button';
 import { BarChart2, LineChart } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { DailyBiasWidget } from '@/components/DailyBiasWidget';
+import { CalendarHeatmapWidget } from '@/components/analytics/CalendarHeatmapWidget';
+import { SessionAnalysisWidget } from '@/components/analytics/SessionAnalysisWidget';
 
 // Define a type for the widget configuration
 export type AnalyticsWidgetConfig = {
@@ -32,38 +34,38 @@ export type AnalyticsWidgetConfig = {
 };
 
 const WinLossBySetupComponent = ({ winLossBySetupData, filteredTrades }: any) => {
-    const [chartType, setChartType] = useState<'bar' | 'line'>('bar');
-  
-    return (
-      <CardContent className="h-full p-4 flex flex-col">
-        <div className="flex justify-end mb-2">
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={() => setChartType(chartType === 'bar' ? 'line' : 'bar')}
-                >
-                  {chartType === 'bar' ? <LineChart className="h-4 w-4" /> : <BarChart2 className="h-4 w-4" />}
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Switch to {chartType === 'bar' ? 'Line Chart (Cumulative P/L)' : 'Bar Chart (Wins/Losses)'}</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        </div>
-        <div className="flex-grow">
-          {chartType === 'bar' ? (
-            <WinLossBySetupChart data={winLossBySetupData} />
-          ) : (
-            <WinLossBySetupLineChart filteredTrades={filteredTrades} />
-          )}
-        </div>
-      </CardContent>
-    );
+  const [chartType, setChartType] = useState<'bar' | 'line'>('bar');
+
+  return (
+    <CardContent className="h-full p-4 flex flex-col">
+      <div className="flex justify-end mb-2">
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => setChartType(chartType === 'bar' ? 'line' : 'bar')}
+              >
+                {chartType === 'bar' ? <LineChart className="h-4 w-4" /> : <BarChart2 className="h-4 w-4" />}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>Switch to {chartType === 'bar' ? 'Line Chart (Cumulative P/L)' : 'Bar Chart (Wins/Losses)'}</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      </div>
+      <div className="flex-grow">
+        {chartType === 'bar' ? (
+          <WinLossBySetupChart data={winLossBySetupData} />
+        ) : (
+          <WinLossBySetupLineChart filteredTrades={filteredTrades} />
+        )}
+      </div>
+    </CardContent>
+  );
 };
 
 // Registry of all available analytics widgets
@@ -73,7 +75,7 @@ export const ANALYTICS_WIDGET_MAP: { [key: string]: AnalyticsWidgetConfig } = {
     title: 'Performance Overview',
     description: 'Your key performance indicators at a glance.',
     component: ({ metrics, trades, currency }) => (
-      <CardContent className="p-4 h-full">
+      <CardContent className="p-4 h-full flex-1 overflow-hidden">
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 h-full">
           <NetReturnCard value={metrics?.netReturn} trades={trades || []} />
           <WinrateCard winrate={metrics?.winRate} wins={metrics?.winningTrades} breakevens={metrics?.breakevenTrades} losses={metrics?.losingTrades} />
@@ -89,9 +91,11 @@ export const ANALYTICS_WIDGET_MAP: { [key: string]: AnalyticsWidgetConfig } = {
     title: 'Equity Curve',
     description: 'Visual representation of your account balance over time.',
     component: ({ filteredTrades, profile, currency, NoDataMessage }) => (
-      <CardContent className="h-full w-full">
+      <CardContent className="h-full w-full p-4 flex-1 overflow-hidden">
         {filteredTrades.length > 0 ? (
-          <EquityChart trades={filteredTrades} profile={profile} currency={currency} />
+          <div className="h-full w-full">
+            <EquityChart trades={filteredTrades} profile={profile} currency={currency} />
+          </div>
         ) : (
           <NoDataMessage />
         )}
@@ -104,9 +108,11 @@ export const ANALYTICS_WIDGET_MAP: { [key: string]: AnalyticsWidgetConfig } = {
     title: 'Drawdown Over Time',
     description: 'The peak-to-trough decline of your account equity.',
     component: ({ filteredTrades, NoDataMessage }) => (
-      <CardContent className="p-4 h-full">
+      <CardContent className="p-4 h-full flex-1 overflow-hidden">
         {filteredTrades.length > 0 ? (
-          <DrawdownChart trades={filteredTrades} />
+          <div className="h-full w-full">
+            <DrawdownChart trades={filteredTrades} />
+          </div>
         ) : (
           <NoDataMessage />
         )}
@@ -135,10 +141,10 @@ export const ANALYTICS_WIDGET_MAP: { [key: string]: AnalyticsWidgetConfig } = {
     component: ({ metrics, currency }) => (
       <CardContent className="p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-            <SymbolPerformanceCard title="Best Symbol Sum" symbol={metrics?.bestSymbolSum?.[0] || 'N/A'} value={metrics?.bestSymbolSum?.[1].pnl || 0} currency={currency} tooltipText="The symbol with the highest total profit."/>
-            <SymbolPerformanceCard title="Worst Symbol Sum" symbol={metrics?.worstSymbolSum?.[0] || 'N/A'} value={metrics?.worstSymbolSum?.[1].pnl || 0} currency={currency} tooltipText="The symbol with the biggest total loss."/>
-            <SymbolPerformanceCard title="Best Symbol Avg" symbol={metrics?.bestSymbolAvg?.[0] || 'N/A'} value={metrics?.bestSymbolAvg?.[1].avg || 0} currency={currency} tooltipText="The symbol with the highest average profit per trade."/>
-            <SymbolPerformanceCard title="Worst Symbol Avg" symbol={metrics?.worstSymbolAvg?.[0] || 'N/A'} value={metrics?.worstSymbolAvg?.[1].avg || 0} currency={currency} tooltipText="The symbol with the biggest average loss per trade."/>
+          <SymbolPerformanceCard title="Best Symbol Sum" symbol={metrics?.bestSymbolSum?.[0] || 'N/A'} value={metrics?.bestSymbolSum?.[1].pnl || 0} currency={currency} tooltipText="The symbol with the highest total profit." />
+          <SymbolPerformanceCard title="Worst Symbol Sum" symbol={metrics?.worstSymbolSum?.[0] || 'N/A'} value={metrics?.worstSymbolSum?.[1].pnl || 0} currency={currency} tooltipText="The symbol with the biggest total loss." />
+          <SymbolPerformanceCard title="Best Symbol Avg" symbol={metrics?.bestSymbolAvg?.[0] || 'N/A'} value={metrics?.bestSymbolAvg?.[1].avg || 0} currency={currency} tooltipText="The symbol with the highest average profit per trade." />
+          <SymbolPerformanceCard title="Worst Symbol Avg" symbol={metrics?.worstSymbolAvg?.[0] || 'N/A'} value={metrics?.worstSymbolAvg?.[1].avg || 0} currency={currency} tooltipText="The symbol with the biggest average loss per trade." />
         </div>
       </CardContent>
     ),
@@ -157,12 +163,12 @@ export const ANALYTICS_WIDGET_MAP: { [key: string]: AnalyticsWidgetConfig } = {
     description: 'Your overall win rate and breakdown of wins, losses, and breakevens.',
     component: ({ metrics }) => (
       <CardContent className="h-full flex items-center justify-center p-4">
-        <WinRateChart 
-          winRate={metrics?.winRate || 0} 
-          wins={metrics?.winningTrades} 
+        <WinRateChart
+          winRate={metrics?.winRate || 0}
+          wins={metrics?.winningTrades}
           losses={metrics?.losingTrades}
           breakevens={metrics?.breakevenTrades || 0}
-          totalTrades={metrics?.totalTrades || 0} 
+          totalTrades={metrics?.totalTrades || 0}
         />
       </CardContent>
     ),
@@ -188,16 +194,16 @@ export const ANALYTICS_WIDGET_MAP: { [key: string]: AnalyticsWidgetConfig } = {
         <LongShortRatio longRatio={metrics?.longShortRatio?.longRatio || 0} shortRatio={metrics?.longShortRatio?.shortRatio || 0} longTrades={metrics?.longShortRatio?.longTrades || 0} shortTrades={metrics?.longShortRatio?.shortTrades || 0} />
       </CardContent>
     ),
-    defaultLayout: { w: 4, h: 10, x: 8, y: 15, minW: 3, minH: 8 },
+    defaultLayout: { w: 4, h: 5, x: 8, y: 15, minW: 3, minH: 5, maxH: 5 },
   },
   'exit-analysis': {
     id: 'exit-analysis',
     title: 'Exit Analysis',
     description: 'Breakdown of how your trades are exited (SL, TP, manual, breakeven).',
     component: ({ metrics, NoDataMessage }) => (
-        <CardContent className="h-full p-4">
-            {metrics?.exitAnalysis && metrics.exitAnalysis.total > 0 ? <ExitAnalysisChart data={metrics.exitAnalysis} /> : <NoDataMessage />}
-        </CardContent>
+      <CardContent className="h-full p-4">
+        {metrics?.exitAnalysis && metrics.exitAnalysis.total > 0 ? <ExitAnalysisChart data={metrics.exitAnalysis} /> : <NoDataMessage />}
+      </CardContent>
     ),
     defaultLayout: { w: 4, h: 10, x: 8, y: 25, minW: 3, minH: 8 },
   },
@@ -218,5 +224,19 @@ export const ANALYTICS_WIDGET_MAP: { [key: string]: AnalyticsWidgetConfig } = {
     description: 'Track your daily directional bias for the last 7 days.',
     component: DailyBiasWidget,
     defaultLayout: { w: 6, h: 6, x: 0, y: 68, minW: 4, minH: 6 },
+  },
+  'calendar-heatmap': {
+    id: 'calendar-heatmap',
+    title: 'Profitability Heatmap',
+    description: 'Visualize your daily trading performance over the last year.',
+    component: ({ trades, currency }: any) => <CalendarHeatmapWidget trades={trades} currency={currency} />,
+    defaultLayout: { w: 12, h: 8, x: 0, y: 74, minW: 6, minH: 6 },
+  },
+  'session-analysis': {
+    id: 'session-analysis',
+    title: 'Session Analysis',
+    description: 'Breakdown of performance by trading session (UTC based).',
+    component: ({ trades, currency }: any) => <SessionAnalysisWidget trades={trades} currency={currency} />,
+    defaultLayout: { w: 6, h: 8, x: 0, y: 82, minW: 4, minH: 6 },
   },
 };

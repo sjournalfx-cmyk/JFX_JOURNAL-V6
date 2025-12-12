@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { calculatePerformanceMetrics, formatCurrency, formatPercentage } from '@/lib/trading-utils';
+import { calculatePerformanceMetrics, formatCurrency, formatPercentage, calculatePnL } from '@/lib/trading-utils';
 import { Trade, UserProfile } from '@/lib/types';
 import { CheckCircledIcon, ExclamationTriangleIcon, ArrowUpIcon, BarChartIcon, DotIcon } from '@radix-ui/react-icons';
 import { Lightbulb as LightBulbIcon } from 'lucide-react';
@@ -116,16 +116,39 @@ export default function DisciplineDashboard({ trades, profile, isLoading }: Disc
   }, [trades]);
 
   const mindsetData = React.useMemo(() => {
-    if (!trades) return { labels: ['Confident', 'Neutral', 'Hesitant', 'Anxious', 'FOMO'], data: [{ net: 0, profit: 0, loss: 0 }, { net: 0, profit: 0, loss: 0 }, { net: 0, profit: 0, loss: 0 }, { net: 0, profit: 0, loss: 0 }, { net: 0, profit: 0, loss: 0 }] };
+    if (!trades || !Array.isArray(trades)) {
+      return { 
+        labels: ['Confident', 'Neutral', 'Hesitant', 'Anxious', 'FOMO'], 
+        data: [
+          { net: 0, profit: 0, loss: 0 }, 
+          { net: 0, profit: 0, loss: 0 }, 
+          { net: 0, profit: 0, loss: 0 }, 
+          { net: 0, profit: 0, loss: 0 }, 
+          { net: 0, profit: 0, loss: 0 }
+        ] 
+      };
+    }
+    
     const mindsets = ['confident', 'neutral', 'hesitant', 'anxious', 'fomo'];
     const labels = ['Confident', 'Neutral', 'Hesitant', 'Anxious', 'FOMO'];
     const data = mindsets.map(mindset => {
-      const filtered = trades.filter(t => t.mindset === mindset);
-      const pnls = filtered.map(t => t.pnl || 0);
+      const filtered = trades.filter(t => t && t.mindset === mindset);
+      const pnls = filtered.map(t => {
+        try {
+          return calculatePnL(t);
+        } catch {
+          return 0;
+        }
+      }).filter(pnl => isFinite(pnl));
+      
       const profit = pnls.filter(p => p > 0).reduce((sum, p) => sum + p, 0);
       const loss = Math.abs(pnls.filter(p => p < 0).reduce((sum, p) => sum + p, 0));
       const net = profit - loss;
-      return { net, profit, loss };
+      return { 
+        net: isFinite(net) ? net : 0, 
+        profit: isFinite(profit) ? profit : 0, 
+        loss: isFinite(loss) ? loss : 0 
+      };
     });
     return { labels, data };
   }, [trades]);

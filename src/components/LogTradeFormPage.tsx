@@ -11,8 +11,8 @@ import AIImporter from '@/components/AIImporter';
 import { TradeSummary } from '@/components/trade-summary';
 import { Button } from '@/components/ui/button';
 import { useFirebase, useDoc, useCollection, useMemoFirebase } from '@/firebase';
-import { createTrade, updateTrade, getUserTradeDocRef } from '@/lib/firebase/trading-service';
-import { getUserProfileDocRef } from '@/lib/firebase/trading-service';
+import { createTrade, updateTrade, getTradeById } from '@/lib/storage/trading-storage-service';
+import { getUserProfileDocRef } from '@/lib/firebase/firestore-service';
 import Link from 'next/link';
 import { UploadCloud } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -29,13 +29,19 @@ function LogTradeFormPageContent() {
 
   const tradeId = searchParams.get('edit');
 
-  const tradeDocRef = useMemoFirebase(() => {
-    if (!user?.uid || !firestore || !tradeId) return null;
-    return getUserTradeDocRef(firestore, user.uid, tradeId);
-  }, [firestore, user?.uid, tradeId]);
+  const [tradeToEdit, setTradeToEdit] = useState<Trade | null>(null);
+  const [loadingTrade, setLoadingTrade] = useState(!!tradeId);
 
-  const { data: tradeToEdit, isLoading: loadingTrade } = useDoc<Trade>(tradeDocRef);
-  
+  useEffect(() => {
+    if (tradeId) {
+      const trade = getTradeById(tradeId);
+      setTradeToEdit(trade);
+      setLoadingTrade(false);
+    } else {
+      setLoadingTrade(false);
+    }
+  }, [tradeId]);
+
   const profileDocRef = useMemoFirebase(() => {
     if (!user?.uid || !firestore) return null;
     return getUserProfileDocRef(firestore, user.uid);
@@ -55,23 +61,69 @@ function LogTradeFormPageContent() {
 
 
   const handleSaveTrade = async (tradeData: Omit<Trade, 'id'>) => {
-    if (!firestore || !user) return;
+    if (!firestore || !user) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Unable to save trade. Please refresh the page and try again.",
+      });
+      return;
+    }
+
+    if (!user.uid) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "User not authenticated. Please log in again.",
+      });
+      return;
+    }
+
     setIsLoading(true);
     try {
+      // Validate required fields
+      if (!tradeData.currencyPair || !tradeData.direction) {
+        throw new Error('Currency pair and direction are required.');
+      }
+
+      // Ensure date and time strings are present for TradeHistoryPage compatibility
+      let dateObj: Date;
+      if (tradeData.dateTime instanceof Date) {
+        dateObj = tradeData.dateTime;
+      } else if (typeof tradeData.dateTime === 'string') {
+        dateObj = new Date(tradeData.dateTime);
+        if (isNaN(dateObj.getTime())) {
+          throw new Error('Invalid date format.');
+        }
+      } else {
+        dateObj = new Date();
+      }
+
+      const date = dateObj.toISOString().split('T')[0]; // YYYY-MM-DD
+      const time = dateObj.toTimeString().split(' ')[0].substring(0, 5); // HH:MM
+
+      const tradePayload = {
+        ...tradeData,
+        date,
+        time,
+        dateTime: dateObj,
+      };
+
       if (tradeId) {
-        await updateTrade(firestore, user.uid, tradeId, tradeData);
+        await updateTrade(firestore, tradeId, tradePayload);
         toast({ title: 'Success', description: 'Trade updated successfully!' });
       } else {
-        await createTrade(firestore, user.uid, tradeData as any);
+        await createTrade(firestore, user.uid, tradePayload as any);
         toast({ title: 'Success', description: 'Trade logged successfully!' });
       }
       router.push('/trade-history');
     } catch (error: any) {
       console.error("Error saving trade:", error);
+      const errorMessage = error?.message || error?.toString() || "Could not save the trade. Please try again.";
       toast({
         variant: "destructive",
         title: "Save Failed",
-        description: error.message || "Could not save the trade. Please try again.",
+        description: errorMessage,
       });
       setIsLoading(false);
     }
@@ -81,37 +133,37 @@ function LogTradeFormPageContent() {
     // AI Importer is now a universal feature.
     setIsImporterOpen(true);
   };
-  
+
   if (isLoading) {
     return (
-        <div className="flex justify-center items-center h-64">
-            <ReloadIcon className="h-8 w-8 animate-spin text-primary" />
-        </div>
+      <div className="flex justify-center items-center h-64">
+        <ReloadIcon className="h-8 w-8 animate-spin text-primary" />
+      </div>
     )
   }
 
   return (
     <>
-        <div className="flex justify-end mb-6">
-            <Button
-              onClick={handleImporterOpen}
-              className={cn(
-                "relative overflow-hidden group",
-                "bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg",
-                "transition-all duration-300 ease-in-out",
-                "hover:scale-105 hover:shadow-xl"
-              )}
-            >
-              <span className={cn(
-                "absolute inset-0 bg-white opacity-0",
-                "group-hover:opacity-10 transition-opacity duration-300"
-              )}></span>
-              <span className="relative flex items-center">
-                <UploadCloud className="mr-2 h-4 w-4" />
-                AI Importer
-              </span>
-            </Button>
-        </div>
+      <div className="flex justify-end mb-6">
+        <Button
+          onClick={handleImporterOpen}
+          className={cn(
+            "relative overflow-hidden group",
+            "bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg",
+            "transition-all duration-300 ease-in-out",
+            "hover:scale-105 hover:shadow-xl"
+          )}
+        >
+          <span className={cn(
+            "absolute inset-0 bg-white opacity-0",
+            "group-hover:opacity-10 transition-opacity duration-300"
+          )}></span>
+          <span className="relative flex items-center">
+            <UploadCloud className="mr-2 h-4 w-4" />
+            AI Importer
+          </span>
+        </Button>
+      </div>
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         <div className="lg:col-span-3">
           <TradeForm
@@ -128,19 +180,19 @@ function LogTradeFormPageContent() {
           </div>
         </div>
       </div>
-      <AIImporter 
-        isOpen={isImporterOpen} 
+      <AIImporter
+        isOpen={isImporterOpen}
         onClose={() => setIsImporterOpen(false)}
         onImportComplete={() => router.push('/trade-history')}
-       />
+      />
     </>
   );
 }
 
 export default function LogTradeFormPage() {
-    return (
-        <Suspense fallback={<div className="flex justify-center items-center h-64"><ReloadIcon className="h-8 w-8 animate-spin text-primary" /></div>}>
-            <LogTradeFormPageContent />
-        </Suspense>
-    )
+  return (
+    <Suspense fallback={<div className="flex justify-center items-center h-64"><ReloadIcon className="h-8 w-8 animate-spin text-primary" /></div>}>
+      <LogTradeFormPageContent />
+    </Suspense>
+  )
 }

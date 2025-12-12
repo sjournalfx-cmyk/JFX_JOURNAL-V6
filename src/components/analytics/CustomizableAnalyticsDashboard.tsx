@@ -54,6 +54,12 @@ interface CustomizableAnalyticsDashboardProps {
   onUpdateBias: (bias: DailyBias) => void;
 }
 
+// Default layout for new users - a well-organized grid
+const DEFAULT_LAYOUT: Layout[] = Object.values(ANALYTICS_WIDGET_MAP).map(widget => ({
+  i: widget.id,
+  ...widget.defaultLayout,
+}));
+
 const CustomizableAnalyticsDashboard: React.FC<CustomizableAnalyticsDashboardProps> = ({
   trades,
   currency,
@@ -82,8 +88,8 @@ const CustomizableAnalyticsDashboard: React.FC<CustomizableAnalyticsDashboardPro
 
   const initialLayout = useMemo(() => {
     if (!profile?.analyticsLayout) {
-      // New user starts with a blank canvas
-      return [];
+      // New users get a well-designed default layout
+      return DEFAULT_LAYOUT;
     }
     const userLayout = profile.analyticsLayout;
     return Object.keys(userLayout).map(widgetId => ({
@@ -91,14 +97,28 @@ const CustomizableAnalyticsDashboard: React.FC<CustomizableAnalyticsDashboardPro
       i: widgetId
     }));
   }, [profile?.analyticsLayout]);
-  
+
   const [layout, setLayout] = useState<Layout[]>(initialLayout);
 
+  // Sync layout when initialLayout changes (e.g., when profile loads from storage on reload)
   useEffect(() => {
-    if (profile && profile.analyticsLayout === undefined) {
-      // This is a user who has never saved a layout.
-      setIsEditMode(true);
-      setIsAddWidgetDialogOpen(true);
+    // Always sync if initialLayout has content and is different from current layout
+    if (initialLayout.length > 0) {
+      const initialLayoutStr = JSON.stringify(initialLayout.map(l => ({ i: l.i, x: l.x, y: l.y, w: l.w, h: l.h })).sort((a, b) => a.i.localeCompare(b.i)));
+      const currentLayoutStr = JSON.stringify(layout.map(l => ({ i: l.i, x: l.x, y: l.y, w: l.w, h: l.h })).sort((a, b) => a.i.localeCompare(b.i)));
+
+      if (initialLayoutStr !== currentLayoutStr) {
+        setLayout(initialLayout);
+      }
+    }
+  }, [initialLayout]);
+
+  useEffect(() => {
+    // Only show add widget dialog if profile is loaded and has no layout at all (truly new user)
+    if (profile && profile.analyticsLayout === undefined && layout.length === DEFAULT_LAYOUT.length) {
+      // This is a new user who just got the default layout - don't auto-open dialog
+      setIsEditMode(false);
+      setIsAddWidgetDialogOpen(false);
     }
   }, [profile]);
 
@@ -129,7 +149,7 @@ const CustomizableAnalyticsDashboard: React.FC<CustomizableAnalyticsDashboardPro
       toast({ title: 'Widget Added', description: `${widgetConfig.title} added to dashboard.` });
     }
   };
-  
+
   const handleRemoveWidget = (e: React.MouseEvent, widgetId: string) => {
     e.stopPropagation();
     setLayout(prevLayout => prevLayout.filter(item => item.i !== widgetId));
@@ -149,27 +169,27 @@ const CustomizableAnalyticsDashboard: React.FC<CustomizableAnalyticsDashboardPro
 
   const handleSaveLayout = async () => {
     if (profile && firestore) {
-        try {
-            const layoutObject = layout.reduce((acc: Record<string, Omit<Layout, 'i'>>, item) => {
-                const { i, x, y, w, h, ...rest } = item;
-                const cleanRest = {
-                    x, y, w, h,
-                    ...Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== undefined))
-                };
-                acc[i] = cleanRest;
-                return acc;
-            }, {});
-            await updateUserProfile(firestore, profile.uid, { analyticsLayout: layoutObject });
-            setProfile({ ...profile, analyticsLayout: layoutObject });
-            toast({ title: 'Success', description: 'Layout saved successfully!' });
-            setIsEditMode(false);
-        } catch (error) {
-            console.error("Save layout error:", error);
-            toast({ title: 'Error', description: 'Failed to save layout. There might be an issue with the layout data.', variant: 'destructive' });
-        }
+      try {
+        const layoutObject = layout.reduce((acc: Record<string, Omit<Layout, 'i'>>, item) => {
+          const { i, x, y, w, h, ...rest } = item;
+          const cleanRest = {
+            x, y, w, h,
+            ...Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== undefined))
+          };
+          acc[i] = cleanRest;
+          return acc;
+        }, {});
+        await updateUserProfile(firestore, profile.uid, { analyticsLayout: layoutObject });
+        setProfile({ ...profile, analyticsLayout: layoutObject });
+        toast({ title: 'Success', description: 'Layout saved successfully!' });
+        setIsEditMode(false);
+      } catch (error) {
+        console.error("Save layout error:", error);
+        toast({ title: 'Error', description: 'Failed to save layout. There might be an issue with the layout data.', variant: 'destructive' });
+      }
     }
   };
-  
+
   const handleTourStart = () => {
     setIsTourIconBlinking(false);
     tourRef.current?.start();
@@ -177,7 +197,7 @@ const CustomizableAnalyticsDashboard: React.FC<CustomizableAnalyticsDashboardPro
 
   const layouts = useMemo(() => {
     const currentLayout = layout.length > 0 ? layout : initialLayout;
-    return { 
+    return {
       lg: currentLayout,
       sm: currentLayout.map((l, i) => ({
         ...l,
@@ -223,16 +243,16 @@ const CustomizableAnalyticsDashboard: React.FC<CustomizableAnalyticsDashboardPro
         {isEditMode && (
           <>
             <TooltipProvider>
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                    <Button variant="outline" size="icon" onClick={() => setIsLayoutLocked(!isLayoutLocked)} className="h-10 w-10">
-                        {isLayoutLocked ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
-                    </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                    <p>{isLayoutLocked ? 'Unlock Layout' : 'Lock Layout'}</p>
-                    </TooltipContent>
-                </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="outline" size="icon" onClick={() => setIsLayoutLocked(!isLayoutLocked)} className="h-10 w-10">
+                    {isLayoutLocked ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>{isLayoutLocked ? 'Unlock Layout' : 'Lock Layout'}</p>
+                </TooltipContent>
+              </Tooltip>
             </TooltipProvider>
             <AlertDialog open={isResetDialogOpen} onOpenChange={setIsResetDialogOpen}>
               <AlertDialogTrigger asChild>
@@ -321,13 +341,17 @@ const CustomizableAnalyticsDashboard: React.FC<CustomizableAnalyticsDashboardPro
         preventCollision={true}
         compactType={null}
         draggableHandle=".drag-handle"
+        onResize={() => {
+          // Trigger window resize event to update charts
+          window.dispatchEvent(new Event('resize'));
+        }}
       >
         {layout.map((item) => {
           const widgetConfig = ANALYTICS_WIDGET_MAP[item.i];
           if (!widgetConfig) return null;
 
           const WidgetComponent = widgetConfig.component;
-          
+
           const widgetProps = {
             trades,
             currency,
@@ -347,13 +371,13 @@ const CustomizableAnalyticsDashboard: React.FC<CustomizableAnalyticsDashboardPro
           };
 
           return (
-            <div key={item.i} data-grid={item} className="react-grid-item">
-              <Card className="h-full flex flex-col">
-                <CardHeader 
-                  className={`flex flex-row items-center justify-between p-4 drag-handle ${isEditMode && !isLayoutLocked ? 'cursor-move' : ''}`}>
+            <div key={item.i} data-grid={item} className="react-grid-item" style={{ overflow: 'hidden' }}>
+              <Card className="h-full flex flex-col overflow-hidden">
+                <CardHeader
+                  className={`flex flex-row items-center justify-between p-4 drag-handle shrink-0 ${isEditMode && !isLayoutLocked ? 'cursor-move' : ''}`}>
                   <CardTitle className="text-base">{widgetConfig.title}</CardTitle>
                   <div className="flex items-center gap-2">
-                  {isEditMode && (
+                    {isEditMode && (
                       <Button
                         variant="ghost"
                         size="icon"
@@ -367,16 +391,18 @@ const CustomizableAnalyticsDashboard: React.FC<CustomizableAnalyticsDashboardPro
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                            <button onMouseDown={(e) => e.stopPropagation()}>
-                                <QuestionMarkCircledIcon className="h-4 w-4 text-muted-foreground" />
-                            </button>
+                          <button onMouseDown={(e) => e.stopPropagation()}>
+                            <QuestionMarkCircledIcon className="h-4 w-4 text-muted-foreground" />
+                          </button>
                         </TooltipTrigger>
                         <TooltipContent><p>{widgetConfig.description}</p></TooltipContent>
                       </Tooltip>
                     </TooltipProvider>
                   </div>
                 </CardHeader>
-                <WidgetComponent {...widgetProps} />
+                <div className="flex-1 overflow-hidden min-h-0">
+                  <WidgetComponent {...widgetProps} />
+                </div>
               </Card>
             </div>
           );

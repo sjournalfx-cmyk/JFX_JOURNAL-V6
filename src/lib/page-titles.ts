@@ -1,7 +1,9 @@
 export const pageTitles: { [key: string]: { pageTitle: string; pageSubtitle: string } } = {
   '': { pageTitle: 'Dashboard', pageSubtitle: 'Welcome to your trading dashboard' },
+  'dashboard': { pageTitle: 'Dashboard', pageSubtitle: 'Welcome to your trading dashboard' },
   'analytics': { pageTitle: 'Analytics', pageSubtitle: 'Deep dive into your trading performance' },
   'trade-history': { pageTitle: 'Trade History', pageSubtitle: 'View and manage your trading records' },
+  'trades': { pageTitle: 'Trade History', pageSubtitle: 'View and manage your trading records' },
   'log-trade': { pageTitle: 'Log a Trade', pageSubtitle: 'Add a new trade to your journal' },
   'goals-targets': { pageTitle: 'Goals & Targets', pageSubtitle: 'Set, track, and manage your trading goals' },
   'discipline': { pageTitle: 'Trading Discipline', pageSubtitle: 'Monitor your trading discipline' },
@@ -13,4 +15,6 @@ export const pageTitles: { [key: string]: { pageTitle: string; pageSubtitle: str
   'admin': { pageTitle: 'Admin Portal', pageSubtitle: 'Manage users and application data.' },
   'tables-diagrams': { pageTitle: 'Tables & Diagrams', pageSubtitle: 'Create and manage custom tables and diagrams for your trading analysis.' },
   'calculators': { pageTitle: 'Trading Calculators', pageSubtitle: 'A collection of useful trading calculators.' },
+  'ai-insights': { pageTitle: 'AI Insights', pageSubtitle: 'Get intelligent insights about your trading performance' },
+  'ea-connect': { pageTitle: 'EA Connect', pageSubtitle: 'Connect MT5 via EA bridge with local storage' },
 };

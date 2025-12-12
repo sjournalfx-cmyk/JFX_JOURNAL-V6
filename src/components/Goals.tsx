@@ -815,8 +815,8 @@ const Goals: React.FC<GoalsProps> = ({ trades }) => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
                     {[ 
                         { label: 'Active Goals', value: trackedGoals.filter(g => g.status === 'active').length, icon: Target, color: 'text-indigo-500', bg: 'bg-indigo-500/10' },
-                        { label: 'Completion Rate', value: '42%', icon: Trophy, color: 'text-amber-500', bg: 'bg-amber-500/10' },
-                        { label: 'Next Milestone', value: '2 Days', icon: Flag, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
+                        { label: 'Completion Rate', value: trackedGoals.length > 0 ? `${Math.round((trackedGoals.filter(g => g.status === 'completed').length / trackedGoals.length) * 100)}%` : '0%', icon: Trophy, color: 'text-amber-500', bg: 'bg-amber-500/10' },
+                        { label: 'Next Milestone', value: trackedGoals.filter(g => g.status === 'active').length > 0 ? 'Active' : 'None', icon: Flag, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
                     ].map((stat, i) => (
                         <div key={i} className="p-5 rounded-2xl border flex items-center gap-4 bg-card/60 backdrop-blur-md border-border shadow-sm">
                              <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${stat.bg} ${stat.color}`}>

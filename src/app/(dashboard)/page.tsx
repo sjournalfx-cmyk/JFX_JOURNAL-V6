@@ -48,14 +48,14 @@ const StatCard = ({
   subtext?: string;
   valueColor?: string;
 }) => (
-  <Card className="p-6 flex flex-col justify-between">
-    <div className="flex items-center justify-between text-muted-foreground mb-4">
-      <span className="font-semibold">{title}</span>
-      {icon}
+  <Card className="p-4 sm:p-6 flex flex-col justify-between transition-all duration-200 hover:shadow-md hover:border-primary/20">
+    <div className="flex items-center justify-between text-muted-foreground mb-3 sm:mb-4">
+      <span className="font-semibold text-sm sm:text-base">{title}</span>
+      <div className="text-muted-foreground/60">{icon}</div>
     </div>
-    <p className={`text-4xl font-bold ${valueColor || 'text-foreground'}`}>{value}</p>
+    <p className={`text-2xl sm:text-3xl md:text-4xl font-bold ${valueColor || 'text-foreground'}`}>{value}</p>
     {subtext && (
-      <p className="text-sm text-muted-foreground/80 mt-1 font-medium">{subtext}</p>
+      <p className="text-xs sm:text-sm text-muted-foreground/80 mt-1 font-medium">{subtext}</p>
     )}
   </Card>
 );
@@ -69,10 +69,10 @@ const DayPerformanceCard = ({
   pnl: string;
   trades: number;
 }) => (
-  <Card className="p-6">
-    <p className="font-semibold text-muted-foreground mb-2">{day}</p>
-    <p className={`text-3xl font-bold my-2 ${pnl.includes('-') ? 'text-destructive' : 'text-success'}`}>{pnl}</p>
-    <p className="text-sm text-muted-foreground/80 font-medium">{trades} trades</p>
+  <Card className="p-4 sm:p-6 transition-all duration-200 hover:shadow-md hover:border-primary/20">
+    <p className="font-semibold text-muted-foreground mb-2 text-sm sm:text-base">{day}</p>
+    <p className={`text-2xl sm:text-3xl font-bold my-2 ${pnl.includes('-') ? 'text-destructive' : 'text-success'}`}>{pnl}</p>
+    <p className="text-xs sm:text-sm text-muted-foreground/80 font-medium">{trades} {trades === 1 ? 'trade' : 'trades'}</p>
   </Card>
 );
 
@@ -117,7 +117,7 @@ const dailyInsights = [
 
 
 export default function Home() {
-  const { firestore, user, isLoading: userLoading } = useFirebase();
+  const { user, isLoading: userLoading } = useFirebase();
   const [theme, setTheme] = useState<ThemeType>('light');
   const { trades, metrics, setTrades, calculateMetrics } = useUserStatsStore();
   const [openAccordion, setOpenAccordion] = useState<string>('item-1');
@@ -125,15 +125,15 @@ export default function Home() {
 
 
   const tradesQuery = useMemoFirebase(() => {
-    if (!user?.uid || !firestore) return null;
-    return getUserTradesQuery(firestore, user.uid);
-  }, [firestore, user?.uid]);
+    if (!user?.uid) return null;
+    return getUserTradesQuery(null, user.uid);
+  }, [user?.uid]);
   const { data: firebaseTrades, isLoading: loadingTrades } = useCollection<Trade>(tradesQuery);
 
   const profileDocRef = useMemoFirebase(() => {
-    if (!user?.uid || !firestore) return null;
-    return getUserProfileDocRef(firestore, user.uid);
-  }, [firestore, user?.uid]);
+    if (!user?.uid) return null;
+    return getUserProfileDocRef(null, user.uid);
+  }, [user?.uid]);
   const { data: profile, isLoading: loadingProfile } = useDoc<UserProfile>(profileDocRef);
 
   useEffect(() => {
@@ -253,17 +253,17 @@ export default function Home() {
           </Card>
           
           {keyInsights.length > 0 && (
-            <Accordion type="single" collapsible className="w-full">
+            <Accordion type="single" collapsible className="w-full" defaultValue="item-1">
               <AccordionItem value="item-1" className="border-none">
-                <Card>
+                <Card className="border-amber-500/20 bg-amber-50/50 dark:bg-amber-950/20">
                     <AccordionTrigger className="w-full p-4 md:p-6 hover:no-underline">
                         <div className="flex items-center space-x-4">
-                            <div className="bg-accent text-white p-3 rounded-xl shadow-lg">
+                            <div className="bg-amber-500 text-white p-3 rounded-xl shadow-lg flex-shrink-0">
                             <TriangleUpIcon className="h-5 w-5 md:h-6 md:w-6" />
                             </div>
-                            <div>
-                            <h3 className="font-bold text-amber-600 text-lg md:text-xl text-left">Key Insights & Warnings</h3>
-                            <p className="text-muted-foreground text-sm text-left">Personalized analysis based on your trading data</p>
+                            <div className="flex-1 text-left">
+                            <h3 className="font-bold text-amber-600 dark:text-amber-400 text-lg md:text-xl">Key Insights & Warnings</h3>
+                            <p className="text-muted-foreground text-sm">Personalized analysis based on your trading data</p>
                             </div>
                         </div>
                     </AccordionTrigger>
@@ -299,10 +299,10 @@ export default function Home() {
 
 
           <section className="mb-8 key-metrics">
-            <h3 className="text-2xl font-semibold mb-6 text-foreground">
+            <h3 className="text-xl sm:text-2xl font-semibold mb-4 sm:mb-6 text-foreground">
               This Week's Performance
             </h3>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-4 md:gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4 md:gap-6">
               {weeklyPerformance.map((perf) => (
                 <DayPerformanceCard
                   key={perf.day}
@@ -342,10 +342,10 @@ export default function Home() {
 
             {/* Desktop View */}
             <div className="hidden md:block">
-                <h3 className="text-3xl font-bold mb-8 text-foreground">
+                <h3 className="text-2xl sm:text-3xl font-bold mb-6 sm:mb-8 text-foreground">
                     Key Metrics
                 </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
                     {keyMetrics.map((metric) => (
                         <StatCard
                             key={metric.title}

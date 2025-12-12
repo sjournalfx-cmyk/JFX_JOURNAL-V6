@@ -88,7 +88,14 @@ export default function Profile() {
   };
 
   const handleSaveProfile = async () => {
-    if (!firestore || !user) return;
+    if (!firestore || !user || !user.uid) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Unable to save profile. Please refresh the page and try again."
+      });
+      return;
+    }
     
     if (!formData.accountBalance || !formData.currency) {
         toast({
@@ -98,12 +105,36 @@ export default function Profile() {
         });
         return;
     }
+
+    // Validate account balance
+    const balance = parseFloat(formData.accountBalance);
+    if (isNaN(balance) || balance < 0) {
+      toast({
+        variant: "destructive",
+        title: "Invalid Balance",
+        description: "Please enter a valid positive number for account balance."
+      });
+      return;
+    }
+
+    // Validate fontSize if provided
+    if (formData.fontSize !== undefined) {
+      const fontSize = Number(formData.fontSize);
+      if (isNaN(fontSize) || fontSize < 8 || fontSize > 24) {
+        toast({
+          variant: "destructive",
+          title: "Invalid Font Size",
+          description: "Font size must be between 8 and 24 pixels."
+        });
+        return;
+      }
+    }
     
     setButtonState('loading');
 
     const profileData: Partial<UserProfile> = {
-      accountBalance: parseFloat(formData.accountBalance) || 0,
-      currency: formData.currency, // Removed 'as any'
+      accountBalance: balance,
+      currency: formData.currency,
       preferences: {
         ...(profile?.preferences || {}),
         tradeAlerts: formData.tradeAlerts,
@@ -113,8 +144,8 @@ export default function Profile() {
       },
     };
     
-    if (formData.fullName) {
-      profileData.fullName = formData.fullName;
+    if (formData.fullName && formData.fullName.trim()) {
+      profileData.displayName = formData.fullName.trim();
     }
 
     try {
@@ -126,9 +157,14 @@ export default function Profile() {
         if (needsSetup) {
           router.push('/');
         }
-    } catch (error) {
+    } catch (error: any) {
         console.error('Error saving profile', error);
-        toast({ title: 'Error', description: 'Failed to update profile.', variant: 'destructive'});
+        const errorMessage = error?.message || 'Failed to update profile. Please try again.';
+        toast({ 
+          title: 'Error', 
+          description: errorMessage, 
+          variant: 'destructive'
+        });
         setButtonState('idle');
     } finally {
         setTimeout(() => {
@@ -166,7 +202,7 @@ export default function Profile() {
       { name: "AI Diagram Generation", description: "Create trading rule diagrams from text." },
   ];
 
-  const userPlan = 'pro'; // Force userPlan to 'pro' to reflect all features
+  const userPlan = 'premium'; // All users have premium access
   const dailyCreditLimit = Infinity;
   const creditsUsed = 0;
 

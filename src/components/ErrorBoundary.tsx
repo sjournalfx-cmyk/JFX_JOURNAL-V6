@@ -24,6 +24,15 @@ class ErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('Uncaught error:', error, errorInfo);
+    
+    // Log error details for debugging
+    if (process.env.NODE_ENV === 'development') {
+      console.error('Error stack:', error.stack);
+      console.error('Component stack:', errorInfo.componentStack);
+    }
+    
+    // You could also log to an error reporting service here
+    // Example: logErrorToService(error, errorInfo);
   }
 
   public render() {

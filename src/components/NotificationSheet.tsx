@@ -148,12 +148,25 @@ export default function NotificationSheet({ isOpen, onClose, notifications }: No
     <>
       <Sheet open={isOpen} onOpenChange={onClose}>
         <SheetContent className="w-full sm:max-w-md flex flex-col p-0 sm:p-6">
-          <SheetHeader className="p-6 sm:p-0">
+          <SheetHeader className="p-6 sm:p-0 pb-4">
             <div className="flex justify-between items-center">
               <SheetTitle>Notifications</SheetTitle>
-              <Button variant="link" size="sm" onClick={handleMarkAllAsRead} className="text-xs">Mark all as read</Button>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={handleMarkAllAsRead} 
+                className="text-xs h-8 px-3 hover:bg-accent transition-colors"
+              >
+                Mark all as read
+              </Button>
             </div>
             <SheetDescription>Your recent account activity.</SheetDescription>
+            {isMobile && notifications && notifications.length > 0 && (
+              <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1">
+                <span>💡</span>
+                <span>Swipe left on a notification to delete it</span>
+              </p>
+            )}
           </SheetHeader>
           <ScrollArea className="flex-1 -mx-6 sm:mx-0">
             <div className="space-y-6 px-6">
@@ -184,8 +197,9 @@ export default function NotificationSheet({ isOpen, onClose, notifications }: No
                                 >
                                     <Card
                                         className={cn(
-                                        'shadow-sm hover:shadow-md transition-shadow duration-300 border w-full rounded-lg cursor-pointer',
-                                        notification.read ? 'bg-card/50' : 'bg-card'
+                                        'shadow-sm hover:shadow-md transition-all duration-300 border w-full rounded-lg cursor-pointer',
+                                        notification.read ? 'bg-card/50 opacity-75' : 'bg-card border-primary/20',
+                                        'hover:border-primary/40 active:scale-[0.98]'
                                         )}
                                         onClick={() => handleNotificationClick(notification)}
                                     >

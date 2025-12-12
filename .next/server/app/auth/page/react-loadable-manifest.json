@@ -1,9 +1,0 @@
-{
-  "[project]/src/components/AuthForm.tsx [app-client] (ecmascript, next/dynamic entry)": {
-    "id": "[project]/src/components/AuthForm.tsx [app-client] (ecmascript, next/dynamic entry)",
-    "files": [
-      "static/chunks/_cff7c38b._.js",
-      "static/chunks/src_components_AuthForm_tsx_ddd34e80._.js"
-    ]
-  }
-}

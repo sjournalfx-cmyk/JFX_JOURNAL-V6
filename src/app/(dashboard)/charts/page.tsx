@@ -1,33 +1,13 @@
 
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import ChartGrid from '@/components/ChartGrid';
+import { useTheme } from '@/hooks/use-theme';
 
 export default function ChartsPage() {
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const { isDark: isDarkMode } = useTheme();
   const [isFocusMode, setIsFocusMode] = useState(false);
-
-  useEffect(() => {
-    // Function to get the theme from the root element
-    const getCurrentTheme = () => {
-      return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
-    };
-
-    setIsDarkMode(getCurrentTheme() === 'dark');
-
-    // Observe changes to the class of the root element
-    const observer = new MutationObserver(() => {
-      setIsDarkMode(getCurrentTheme() === 'dark');
-    });
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['class']
-    });
-
-    return () => observer.disconnect();
-  }, []);
 
   const handleToggleFocus = () => {
     setIsFocusMode(prev => !prev);

@@ -1,8 +1,9 @@
-
 'use client';
 
 import React from 'react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { BarChart, Bar, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { CustomXAxis, CustomYAxis } from '@/components/analytics/charts/ChartAxes';
+import { ChartTooltip } from '@/components/analytics/charts/ChartTooltip';
 
 interface TradingMistakesChartProps {
   data: Array<{
@@ -10,21 +11,6 @@ interface TradingMistakesChartProps {
     occurrences: number;
   }>;
 }
-
-const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="rounded-lg border bg-background p-3 shadow-sm min-w-[150px]">
-          <p className="text-sm font-bold text-foreground mb-2">{label}</p>
-          <div className="flex justify-between items-center text-xs">
-            <span className="text-muted-foreground">Occurrences:</span>
-            <span className="font-medium text-foreground ml-4">{payload[0].value}</span>
-          </div>
-        </div>
-      );
-    }
-    return null;
-  };
 
 const TradingMistakesChart: React.FC<TradingMistakesChartProps> = ({ data }) => {
   return (
@@ -35,18 +21,15 @@ const TradingMistakesChart: React.FC<TradingMistakesChartProps> = ({ data }) => 
         margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
         barCategoryGap={10}
       >
-        <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-        <XAxis type="number" allowDecimals={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} />
-        <YAxis
+        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
+        <CustomXAxis type="number" allowDecimals={false} />
+        <CustomYAxis
           type="category"
           dataKey="name"
           width={100}
-          tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
-          axisLine={false}
-          tickLine={false}
         />
-        <Tooltip content={<CustomTooltip />} cursor={{ fill: 'hsl(var(--accent))', opacity: 0.5 }} />
-        <Bar dataKey="occurrences" fill="hsl(var(--primary))" barSize={25} radius={[0, 4, 4, 0]} />
+        <Tooltip content={<ChartTooltip />} cursor={{ fill: 'hsl(var(--muted-foreground))', opacity: 0.1 }} />
+        <Bar dataKey="occurrences" fill="hsl(var(--primary))" barSize={20} radius={[0, 4, 4, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );

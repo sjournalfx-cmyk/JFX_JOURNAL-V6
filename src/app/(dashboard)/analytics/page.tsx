@@ -18,6 +18,7 @@ import { getWeeklyPnlAndDrawdown } from '@/lib/trading-utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import MobileAnalyticsDashboard from '@/components/analytics/MobileAnalyticsDashboard';
 import { DailyBias } from '@/lib/types';
+import { ExportAnalyticsButton } from '@/components/analytics/ExportAnalyticsButton';
 
 export default function AnalyticsPage() {
   const { profile, isLoading: isUserLoading } = useUserDataStore();
@@ -43,13 +44,13 @@ export default function AnalyticsPage() {
   }
 
   const handleUpdateBias = (newBias: DailyBias) => {
-      setDailyBias(prev => {
-          const exists = prev.find(b => b.date === newBias.date);
-          if (exists) {
-              return prev.map(b => b.date === newBias.date ? newBias : b);
-          }
-          return [...prev, newBias];
-      });
+    setDailyBias(prev => {
+      const exists = prev.find(b => b.date === newBias.date);
+      if (exists) {
+        return prev.map(b => b.date === newBias.date ? newBias : b);
+      }
+      return [...prev, newBias];
+    });
   };
 
   if (error) {
@@ -95,35 +96,38 @@ export default function AnalyticsPage() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <MixerHorizontalIcon className="h-5 w-5" /> Filters
+          <CardTitle className="flex items-center justify-between gap-2 w-full">
+            <div className="flex items-center gap-2">
+              <MixerHorizontalIcon className="h-5 w-5" /> Filters
+            </div>
+            <ExportAnalyticsButton trades={filteredTrades} metrics={metrics} currency={currency} />
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-            <div>
-              <label className="text-sm font-medium text-muted-foreground" htmlFor="timeframe">Timeframe</label>
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground" htmlFor="timeframe">Timeframe</label>
               <Select value={filters.timeframeFilter} onValueChange={setters.setTimeframeFilter}>
-                <SelectTrigger id="timeframe"><SelectValue placeholder="All Time" /></SelectTrigger>
+                <SelectTrigger id="timeframe" className="hover:border-primary/50 transition-colors"><SelectValue placeholder="All Time" /></SelectTrigger>
                 <SelectContent>
                   {Object.keys(timeframes).map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
-            <div>
-              <label className="text-sm font-medium text-muted-foreground" htmlFor="currency-pair">Currency Pair</label>
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground" htmlFor="currency-pair">Currency Pair</label>
               <Select value={filters.pairFilter} onValueChange={setters.setPairFilter}>
-                <SelectTrigger id="currency-pair"><SelectValue placeholder="All Pairs" /></SelectTrigger>
+                <SelectTrigger id="currency-pair" className="hover:border-primary/50 transition-colors"><SelectValue placeholder="All Pairs" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Pairs</SelectItem>
                   {uniquePairs.map(pair => <SelectItem key={pair as string} value={pair as string}>{pair}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
-            <div>
-              <label className="text-sm font-medium text-muted-foreground" htmlFor="strategy-filter">Strategy</label>
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground" htmlFor="strategy-filter">Strategy</label>
               <Select value={filters.strategyFilter} onValueChange={setters.setStrategyFilter}>
-                <SelectTrigger id="strategy-filter"><SelectValue placeholder="All Strategies" /></SelectTrigger>
+                <SelectTrigger id="strategy-filter" className="hover:border-primary/50 transition-colors"><SelectValue placeholder="All Strategies" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Strategies</SelectItem>
                   {filteredUniqueStrategies.map(strategy => <SelectItem key={strategy as string} value={strategy as string}>{strategy}</SelectItem>)}
@@ -132,7 +136,7 @@ export default function AnalyticsPage() {
             </div>
             <Button
               variant="outline"
-              className="col-span-1"
+              className="col-span-1 hover:bg-accent transition-colors"
               onClick={() => {
                 setters.setPairFilter('all');
                 setters.setStrategyFilter('all');
@@ -144,7 +148,7 @@ export default function AnalyticsPage() {
           </div>
         </CardContent>
       </Card>
-      
+
       {isMobile ? (
         <MobileAnalyticsDashboard {...dashboardProps} />
       ) : (

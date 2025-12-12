@@ -84,53 +84,131 @@ export default function AIImporter({ isOpen, onClose, onImportComplete }: AIImpo
       const reader = new FileReader();
       reader.readAsDataURL(selectedFile);
       reader.onload = async (event) => {
-        const imageDataUri = event.target?.result as string;
+        try {
+          const imageDataUri = event.target?.result as string;
+          
+          if (!imageDataUri || typeof imageDataUri !== 'string') {
+            throw new Error('Failed to read image file.');
+          }
 
-        const { trades: extractedTrades } = await importTradesFromImage({ image: imageDataUri, userId: user.uid });
+          const { trades: extractedTrades } = await importTradesFromImage({ image: imageDataUri, userId: user.uid });
 
-        if (!extractedTrades || extractedTrades.length === 0) {
-          toast({
-            variant: 'destructive',
-            title: 'No Trades Found',
-            description: 'The AI could not detect any trades in the provided image. Please ensure the image is clear and shows a standard trade history.',
-          });
-          setIsImporting(false);
-          setButtonState("idle");
-          return;
-        }
+          if (!extractedTrades || extractedTrades.length === 0) {
+            toast({
+              variant: 'destructive',
+              title: 'No Trades Found',
+              description: 'The AI could not detect any trades in the provided image. Please ensure the image is clear and shows a standard trade history.',
+            });
+            setIsImporting(false);
+            setButtonState("idle");
+            return;
+          }
 
-        let importedCount = 0;
-        for (const trade of extractedTrades) {
-            const tradeDate = new Date(trade.dateTime.replace(/\./g, '-'));
-            const newTrade: Omit<Trade, 'id' | 'userId' | 'createdAt' | 'updatedAt'> = {
+          let importedCount = 0;
+          let failedCount = 0;
+          const errors: string[] = [];
+
+          for (const trade of extractedTrades) {
+            try {
+              // Validate extracted trade data
+              if (!trade.currencyPair || !trade.direction) {
+                failedCount++;
+                errors.push(`Trade missing required fields (currencyPair or direction)`);
+                continue;
+              }
+
+              // Parse and validate date
+              let tradeDate: Date;
+              if (trade.dateTime) {
+                try {
+                  tradeDate = new Date(trade.dateTime.replace(/\./g, '-'));
+                  if (isNaN(tradeDate.getTime())) {
+                    tradeDate = new Date(); // Fallback to current date
+                  }
+                } catch {
+                  tradeDate = new Date(); // Fallback to current date
+                }
+              } else {
+                tradeDate = new Date(); // Fallback to current date
+              }
+
+              // Validate numeric fields
+              const positionSize = typeof trade.positionSize === 'number' ? trade.positionSize : parseFloat(String(trade.positionSize || 0));
+              const entryPrice = typeof trade.entryPrice === 'number' ? trade.entryPrice : parseFloat(String(trade.entryPrice || 0));
+              const exitPrice = typeof trade.exitPrice === 'number' ? trade.exitPrice : parseFloat(String(trade.exitPrice || 0));
+              const pnl = typeof trade.pnl === 'number' ? trade.pnl : parseFloat(String(trade.pnl || 0));
+
+              if (isNaN(positionSize) || isNaN(entryPrice) || isNaN(exitPrice) || isNaN(pnl)) {
+                failedCount++;
+                errors.push(`Trade with ${trade.currencyPair} has invalid numeric values`);
+                continue;
+              }
+
+              const newTrade: Omit<Trade, 'id' | 'userId' | 'createdAt' | 'updatedAt'> = {
                 currencyPair: trade.currencyPair,
-                direction: trade.direction,
-                positionSize: trade.positionSize,
-                entryPrice: trade.entryPrice,
-                exitPrice: trade.exitPrice,
-                pnl: trade.pnl,
+                direction: trade.direction as 'Long' | 'Short',
+                positionSize,
+                entryPrice,
+                exitPrice,
+                pnl,
                 dateTime: tradeDate,
-                outcome: trade.pnl > 0 ? 'win' : trade.pnl < 0 ? 'loss' : 'breakeven',
+                outcome: pnl > 0 ? 'win' : pnl < 0 ? 'loss' : 'breakeven',
                 mindset: 'neutral',
                 adherence: 'exact',
                 starRating: 3,
                 mediaUrls: [],
                 tags: [],
                 linkedRules: [],
-            };
-            await createTrade(firestore, user.uid, newTrade);
-            importedCount++;
-        }
+              };
+              
+              await createTrade(firestore, user.uid, newTrade);
+              importedCount++;
+            } catch (tradeError: any) {
+              failedCount++;
+              errors.push(`Failed to import trade: ${tradeError?.message || 'Unknown error'}`);
+              console.error('Error importing individual trade:', tradeError);
+            }
+          }
 
+          if (importedCount > 0) {
+            toast({
+              title: 'Import Completed',
+              description: `${importedCount} trade(s) imported successfully${failedCount > 0 ? `, ${failedCount} failed` : ''}.`,
+              variant: failedCount > 0 ? 'default' : 'default',
+            });
+          } else {
+            toast({
+              variant: 'destructive',
+              title: 'Import Failed',
+              description: `Failed to import all trades. ${errors.slice(0, 3).join('; ')}`,
+            });
+          }
+
+          setButtonState("success");
+          setTimeout(() => {
+              onImportComplete();
+              handleClose();
+          }, 1500);
+        } catch (importError: any) {
+          console.error('Error during import processing:', importError);
+          toast({
+            variant: 'destructive',
+            title: 'Import Error',
+            description: importError?.message || 'An error occurred while processing the import.',
+          });
+          setIsImporting(false);
+          setButtonState("idle");
+        }
+      };
+
+      reader.onerror = () => {
         toast({
-          title: 'Import Successful',
-          description: `${importedCount} trade(s) have been successfully imported.`,
+          variant: 'destructive',
+          title: 'File Read Error',
+          description: 'Failed to read the selected file. Please try again.',
         });
-        setButtonState("success");
-        setTimeout(() => {
-            onImportComplete();
-            handleClose();
-        }, 1500);
+        setIsImporting(false);
+        setButtonState("idle");
       };
     } catch (error: any) {
       toast({

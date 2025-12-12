@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useMemo, useEffect, useState } from 'react';
+import React, { useMemo, useEffect, useState, useRef } from 'react';
 import Header from '@/components/layout/header';
 import { useRouter, usePathname } from 'next/navigation';
 import { ReloadIcon } from '@radix-ui/react-icons';
@@ -17,7 +17,7 @@ import { useFirebase, useDoc, useCollection, useMemoFirebase } from '@/firebase/
 import ExpandableSidebar from '@/components/layout/expandable-sidebar';
 import { cn } from '@/lib/utils';
 import { ThemeType } from '@/components/ThemeSelector';
-import { updateDoc } from 'firebase/firestore';
+// Removed Firestore import - now using localStorage
 import TutorialModal from '@/components/TutorialModal';
 import { tutorials, Tutorial } from '@/lib/tutorials';
 import Dock from './Dock';
@@ -39,12 +39,13 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { toast } = useToast();
-  const { user, firestore, isLoading: userLoading } = useFirebase();
+  const { user, isLoading: userLoading } = useFirebase();
 
   const [showInitialSetup, setShowInitialSetup] = useState(false);
   const [isSubmittingSetup, setIsSubmittingSetup] = useState(false);
   const [theme, setTheme] = useState<ThemeType>('light');
   const isMobile = useIsMobile();
+  const setupJustCompletedRef = useRef(false);
   
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(() => {
     if (typeof window === 'undefined') return true;
@@ -69,12 +70,22 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
   const tradesQuery = useMemoFirebase(() => user && firestore ? getUserTradesQuery(firestore, user.uid) : null, [firestore, user]);
   const { data: trades, isLoading: tradesLoading } = useCollection<Trade>(tradesQuery);
 
-  const notificationsQuery = useMemoFirebase(() => user && firestore ? getUserNotificationsQuery(firestore, user.uid) : null, [firestore, user]);
+  const notificationsQuery = useMemoFirebase(() => user ? getUserNotificationsQuery(null, user.uid) : null, [user]);
   const { data: notifications } = useCollection<AppNotification>(notificationsQuery);
 
   const unreadCount = useMemo(() => notifications?.filter(n => !n.read).length || 0, [notifications]);
 
   useEffect(() => {
+    // Don't reopen setup if we just completed it (wait for profile to update)
+    if (setupJustCompletedRef.current) {
+      // If profile has been updated with currency, reset the flag
+      if (profile?.currency) {
+        setupJustCompletedRef.current = false;
+        setShowInitialSetup(false);
+      }
+      return;
+    }
+    
     if (profile !== undefined && !profile?.currency) {
       setShowInitialSetup(true);
     } else {
@@ -93,16 +104,28 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
   }, [trades, profile]);
 
   const handleInitialSetupComplete = async (newBalance: number, newCurrency: string, newCountry: string, newFullName: string) => {
-    if (!user || !firestore) return;
+    if (!user) return;
     setIsSubmittingSetup(true);
     try {
-        await addInitialAccountEvent(firestore, user.uid, newBalance, newCurrency, newCountry, newFullName);
+        await addInitialAccountEvent(null, user.uid, newBalance, newCurrency, newCountry, newFullName);
         toast({ title: 'Success', description: 'Your account has been set up!' });
+        // Set flag to prevent useEffect from reopening setup dialog
+        setupJustCompletedRef.current = true;
+        setShowInitialSetup(false);
     } catch (error) {
         console.error("Error completing initial setup:", error);
         toast({ title: 'Error', description: 'Could not set up your account.', variant: 'destructive' });
+        // Reset flag on error so setup can be reopened if needed
+        setupJustCompletedRef.current = false;
+    } finally {
+        setIsSubmittingSetup(false);
     }
-    setIsSubmittingSetup(false);
+  };
+
+  const handleInitialSetupSkip = () => {
+    // Set flag to prevent useEffect from reopening setup dialog
+    setupJustCompletedRef.current = true;
+    setShowInitialSetup(false);
   };
   
   const handleLogout = async () => {
@@ -139,13 +162,13 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
   }, [profile]);
 
   const handleThemeChange = async (newTheme: ThemeType) => {
-    if (!user || !firestore) return;
+    if (!user) return;
 
     setTheme(newTheme);
     applyTheme(newTheme);
 
     try {
-      await updateUserProfile(firestore, user.uid, {
+      await updateUserProfile(null, user.uid, {
         preferences: {
           ...(profile?.preferences ?? {
             tradeAlerts: false,
@@ -156,6 +179,11 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
           theme: newTheme,
         },
       });
+      
+      // Reload page on theme change except for charts page
+      if (!pathname.includes('/charts')) {
+        router.refresh();
+      }
     } catch (error) {
       console.error('Error updating theme preference:', error);
       toast({
@@ -194,6 +222,7 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
       {showInitialSetup &&
         <InitialSetup
           onComplete={handleInitialSetupComplete}
+          onSkip={handleInitialSetupSkip}
           isSubmitting={isSubmittingSetup}
         />
       }

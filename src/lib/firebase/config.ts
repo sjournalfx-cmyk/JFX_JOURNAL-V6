@@ -57,7 +57,9 @@ export function getFirebaseServices() {
   if (!storage) storage = getStorage(app);
   if (!functions) functions = getFunctions(app);
 
-  if (process.env.NEXT_PUBLIC_EMULATOR_HOST && !emulatorsConnected) {
+  // Only connect to emulators if explicitly enabled
+  const useEmulators = process.env.NEXT_PUBLIC_USE_EMULATORS === 'true';
+  if (useEmulators && process.env.NEXT_PUBLIC_EMULATOR_HOST && !emulatorsConnected) {
     const host = process.env.NEXT_PUBLIC_EMULATOR_HOST;
     console.log(`Connecting to Firebase emulators at ${host}`);
     

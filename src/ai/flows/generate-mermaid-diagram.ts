@@ -50,7 +50,7 @@ graph TD
 Generate a complete, valid Mermaid diagram based on this description: {{{description}}}`,
 });
 
-const generateMermaidDiagramFlow = ai.defineFlow(
+export const generateMermaidDiagramFlow = ai.defineFlow(
   {
     name: 'generateMermaidDiagramFlow',
     inputSchema: GenerateMermaidDiagramInputSchema,

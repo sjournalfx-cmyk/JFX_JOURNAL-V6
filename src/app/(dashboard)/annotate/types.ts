@@ -1,15 +1,15 @@
 
-export type Tool = 
-  | 'hand' 
-  | 'selection' 
-  | 'rectangle' 
-  | 'diamond' 
-  | 'ellipse' 
-  | 'arrow' 
-  | 'line' 
-  | 'pencil' 
-  | 'text' 
-  | 'image' 
+export type Tool =
+  | 'hand'
+  | 'selection'
+  | 'rectangle'
+  | 'diamond'
+  | 'ellipse'
+  | 'arrow'
+  | 'line'
+  | 'pencil'
+  | 'text'
+  | 'image'
   | 'eraser'
   | 'long_position'
   | 'short_position'
@@ -28,6 +28,7 @@ export interface DrawingElement {
   y: number;
   width?: number;
   height?: number;
+  rotation?: number; // Rotation angle in degrees
   points?: Point[]; // For pencil and path
   text?: string;    // For text tool
   strokeColor: string;
@@ -37,17 +38,17 @@ export interface DrawingElement {
   opacity?: number; // 0 to 100
   startArrowhead?: 'arrow' | 'dot' | null;
   endArrowhead?: 'arrow' | 'dot' | null;
-  
+
   // For images
-  imageData?: string; 
-  
+  imageData?: string;
+
   // Text specific
   fontSize?: number;
   fontFamily?: string; // 'Inter', 'Kalam', 'serif', 'monospace'
   fontWeight?: string; // 'normal', 'bold'
   fontStyle?: string;  // 'normal', 'italic'
   textAlign?: 'left' | 'center' | 'right';
-  
+
   // Complex shapes data
   customData?: {
     entryRatio?: number; // 0 to 1, defines where the entry line is relative to height

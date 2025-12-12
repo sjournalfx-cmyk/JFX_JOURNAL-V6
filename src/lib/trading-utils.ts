@@ -27,13 +27,34 @@ export function generateColorFromString(str: string): string {
 }
 
 export function calculatePnL(trade: Trade): number {
-  if (trade.pnl !== undefined && trade.pnl !== null) {
+  if (!trade) return 0;
+  
+  // Use explicit PnL if available
+  if (trade.pnl !== undefined && trade.pnl !== null && typeof trade.pnl === 'number' && isFinite(trade.pnl)) {
     return trade.pnl;
   }
+  
+  // Calculate from trade details
   const { entryPrice, exitPrice, positionSize, direction } = trade;
-  const priceDiff = exitPrice - entryPrice;
-  const signedDiff = direction === 'long' ? priceDiff : -priceDiff;
-  return signedDiff * positionSize;
+  
+  // Validate required fields
+  if (entryPrice === undefined || exitPrice === undefined || positionSize === undefined || !direction) {
+    return 0;
+  }
+  
+  const entry = typeof entryPrice === 'number' ? entryPrice : parseFloat(String(entryPrice || 0));
+  const exit = typeof exitPrice === 'number' ? exitPrice : parseFloat(String(exitPrice || 0));
+  const size = typeof positionSize === 'number' ? positionSize : parseFloat(String(positionSize || 0));
+  
+  if (isNaN(entry) || isNaN(exit) || isNaN(size) || !isFinite(entry) || !isFinite(exit) || !isFinite(size)) {
+    return 0;
+  }
+  
+  const priceDiff = exit - entry;
+  const signedDiff = direction.toLowerCase() === 'long' ? priceDiff : -priceDiff;
+  const pnl = signedDiff * size;
+  
+  return isFinite(pnl) ? pnl : 0;
 }
 
 export function calculateRRRatio(trade: Trade): number | null {
@@ -168,26 +189,56 @@ export function formatPercentage(value: number): string {
 }
 
 export function calculateEquityCurve(trades: Trade[], profile?: UserProfile | null): Array<{ date: number; equity: number; drawdown: number }> {
-  if (trades.length === 0) return [];
+  if (!trades || !Array.isArray(trades) || trades.length === 0) return [];
 
-  const sortedTrades = trades.slice().sort((a, b) => {
-    const aTime = a.dateTime instanceof Timestamp ? (a.dateTime as any).toMillis() : new Date(a.dateTime).getTime();
-    const bTime = b.dateTime instanceof Timestamp ? (b.dateTime as any).toMillis() : new Date(b.dateTime).getTime();
-    return aTime - bTime;
+  // Filter out invalid trades and sort by date
+  const validTrades = trades.filter(trade => trade && trade.dateTime);
+  if (validTrades.length === 0) return [];
+
+  const sortedTrades = validTrades.slice().sort((a, b) => {
+    try {
+      const aTime = a.dateTime instanceof Timestamp ? (a.dateTime as any).toMillis() : new Date(a.dateTime).getTime();
+      const bTime = b.dateTime instanceof Timestamp ? (b.dateTime as any).toMillis() : new Date(b.dateTime).getTime();
+      if (isNaN(aTime) || isNaN(bTime)) return 0;
+      return aTime - bTime;
+    } catch {
+      return 0;
+    }
   });
 
-  const initialBalance = profile?.accountBalance || 10000;
+  const initialBalance = (profile?.accountBalance && typeof profile.accountBalance === 'number' && isFinite(profile.accountBalance)) 
+    ? profile.accountBalance 
+    : 10000;
+  
   let runningEquity = initialBalance;
   let peak = runningEquity;
   const result = [];
 
   for (const trade of sortedTrades) {
-    const pnl = trade.pnl;
-    runningEquity += pnl;
-    if (runningEquity > peak) peak = runningEquity;
-    const drawdown = ((peak - runningEquity) / peak) * 100;
-    const date = trade.dateTime instanceof Timestamp ? (trade.dateTime as any).toMillis() : new Date(trade.dateTime).getTime();
-    result.push({ date, equity: runningEquity, drawdown });
+    try {
+      const pnl = calculatePnL(trade);
+      if (!isFinite(pnl)) continue; // Skip trades with invalid PnL
+      
+      runningEquity += pnl;
+      if (runningEquity > peak) peak = runningEquity;
+      
+      const drawdown = peak > 0 ? ((peak - runningEquity) / peak) * 100 : 0;
+      
+      let date: number;
+      if (trade.dateTime instanceof Timestamp) {
+        date = (trade.dateTime as any).toMillis();
+      } else {
+        const dateObj = new Date(trade.dateTime);
+        date = isNaN(dateObj.getTime()) ? Date.now() : dateObj.getTime();
+      }
+      
+      if (isFinite(runningEquity) && isFinite(drawdown)) {
+        result.push({ date, equity: runningEquity, drawdown });
+      }
+    } catch (error) {
+      console.error('Error processing trade in equity curve:', error);
+      continue; // Skip problematic trades
+    }
   }
 
   return result;
@@ -199,24 +250,56 @@ export function calculateDrawdownOverTime(trades: Trade[]): Array<{ date: number
 }
 
 export function calculateSharpeOverTime(trades: Trade[]): Array<{ date: number; sharpe: number }> {
-  if (trades.length === 0) return [];
+  if (!trades || !Array.isArray(trades) || trades.length === 0) return [];
 
-  const sortedTrades = trades.slice().sort((a, b) => {
-    const aTime = a.dateTime instanceof Timestamp ? a.dateTime.toMillis() : new Date(a.dateTime).getTime();
-    const bTime = b.dateTime instanceof Timestamp ? b.dateTime.toMillis() : new Date(b.dateTime).getTime();
-    return aTime - bTime;
+  const validTrades = trades.filter(trade => trade && trade.dateTime);
+  if (validTrades.length === 0) return [];
+
+  const sortedTrades = validTrades.slice().sort((a, b) => {
+    try {
+      const aTime = a.dateTime instanceof Timestamp ? a.dateTime.toMillis() : new Date(a.dateTime).getTime();
+      const bTime = b.dateTime instanceof Timestamp ? b.dateTime.toMillis() : new Date(b.dateTime).getTime();
+      if (isNaN(aTime) || isNaN(bTime)) return 0;
+      return aTime - bTime;
+    } catch {
+      return 0;
+    }
   });
 
   const result = [];
   for (let i = 1; i <= sortedTrades.length; i++) {
-    const subset = sortedTrades.slice(0, i);
-    const pnls = subset.map(t => t.pnl || 0);
-    const avgReturn = pnls.reduce((sum, pnl) => sum + pnl, 0) / pnls.length;
-    const variance = pnls.length > 1 ? pnls.reduce((sum, pnl) => sum + Math.pow(pnl - avgReturn, 2), 0) / (pnls.length - 1) : 0;
-    const stdDev = Math.sqrt(variance);
-    const sharpe = stdDev > 0 ? avgReturn / stdDev : 0;
-    const date = sortedTrades[i - 1].dateTime instanceof Timestamp ? (sortedTrades[i - 1].dateTime as any).toMillis() : new Date(sortedTrades[i - 1].dateTime).getTime();
-    result.push({ date, sharpe });
+    try {
+      const subset = sortedTrades.slice(0, i);
+      const pnls = subset.map(t => {
+        const pnl = calculatePnL(t);
+        return isFinite(pnl) ? pnl : 0;
+      }).filter(pnl => pnl !== 0 || subset.length === 1); // Include at least one value
+      
+      if (pnls.length === 0) continue;
+      
+      const avgReturn = pnls.reduce((sum, pnl) => sum + pnl, 0) / pnls.length;
+      const variance = pnls.length > 1 
+        ? pnls.reduce((sum, pnl) => sum + Math.pow(pnl - avgReturn, 2), 0) / (pnls.length - 1) 
+        : 0;
+      const stdDev = Math.sqrt(variance);
+      const sharpe = stdDev > 0 && isFinite(avgReturn / stdDev) ? avgReturn / stdDev : 0;
+      
+      const trade = sortedTrades[i - 1];
+      let date: number;
+      if (trade.dateTime instanceof Timestamp) {
+        date = (trade.dateTime as any).toMillis();
+      } else {
+        const dateObj = new Date(trade.dateTime);
+        date = isNaN(dateObj.getTime()) ? Date.now() : dateObj.getTime();
+      }
+      
+      if (isFinite(sharpe)) {
+        result.push({ date, sharpe });
+      }
+    } catch (error) {
+      console.error('Error calculating Sharpe ratio:', error);
+      continue;
+    }
   }
 
   return result;

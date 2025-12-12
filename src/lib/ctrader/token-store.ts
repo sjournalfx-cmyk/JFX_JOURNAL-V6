@@ -1,6 +1,6 @@
 
 import { doc, setDoc, getDoc, Timestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase/config'; // Correct import path for client-side Firestore
+import { getFirebaseServices } from '@/lib/firebase/config';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 
 interface CTraderTokens {
@@ -17,6 +17,7 @@ interface CTraderTokens {
  */
 export async function storeUserTokens(userId: string, tokens: CTraderTokens): Promise<void> {
   try {
+    const { db } = getFirebaseServices();
     const userDocRef = doc(db, 'users', userId);
     await setDoc(userDocRef, { ctraderTokens: tokens }, { merge: true });
     console.log(`cTrader tokens stored for user ${userId}.`);
@@ -32,20 +33,33 @@ export async function storeUserTokens(userId: string, tokens: CTraderTokens): Pr
  * @returns The cTrader tokens, or null if not found.
  */
 export async function getUserTokens(userId: string): Promise<CTraderTokens | null> {
+  if (!userId || typeof userId !== 'string') {
+    throw new Error('Valid userId is required to retrieve tokens.');
+  }
+
   try {
+    const { db } = getFirebaseServices();
+    if (!db) {
+      throw new Error('Firebase database not initialized.');
+    }
+    
     const userDocRef = doc(db, 'users', userId);
     const docSnap = await getDoc(userDocRef);
 
     if (docSnap.exists()) {
       const userData = docSnap.data();
       if (userData && userData.ctraderTokens) {
-        return userData.ctraderTokens as CTraderTokens;
+        const tokens = userData.ctraderTokens as CTraderTokens;
+        // Validate token structure
+        if (tokens.accessToken && tokens.refreshToken && tokens.expiresIn && tokens.tokenIssuedAt) {
+          return tokens;
+        }
       }
     }
     return null;
-  } catch (error) {
+  } catch (error: any) {
     console.error(`Error retrieving cTrader tokens for user ${userId}:`, error);
-    throw new Error('Failed to retrieve cTrader tokens.');
+    throw new Error(`Failed to retrieve cTrader tokens: ${error?.message || 'Unknown error'}`);
   }
 }
 

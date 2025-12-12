@@ -119,6 +119,15 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
   type __Unused = __Check
 }
 
+// Validate ../../src/app/(dashboard)/ea-connect/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/ea-connect">> = Specific
+  const handler = {} as typeof import("../../src/app/(dashboard)/ea-connect/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../src/app/(dashboard)/goals-targets/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/goals-targets">> = Specific
@@ -285,6 +294,42 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
 {
   type __IsExpected<Specific extends RouteHandlerConfig<"/api/ctrader/ws-data/trader-details">> = Specific
   const handler = {} as typeof import("../../src/app/api/ctrader/ws-data/trader-details/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../src/app/api/ea-download/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/ea-download">> = Specific
+  const handler = {} as typeof import("../../src/app/api/ea-download/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../src/app/api/ea-health/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/ea-health">> = Specific
+  const handler = {} as typeof import("../../src/app/api/ea-health/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../src/app/api/ea-sse/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/ea-sse">> = Specific
+  const handler = {} as typeof import("../../src/app/api/ea-sse/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../src/app/api/ea-webhook/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/ea-webhook">> = Specific
+  const handler = {} as typeof import("../../src/app/api/ea-webhook/route.js")
   type __Check = __IsExpected<typeof handler>
   // @ts-ignore
   type __Unused = __Check

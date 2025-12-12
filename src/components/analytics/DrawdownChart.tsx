@@ -1,8 +1,12 @@
-import React, { useEffect, useRef } from 'react';
-import { Chart } from 'chart.js/auto';
-import 'chartjs-adapter-date-fns';
+'use client';
+
+import React, { useMemo } from 'react';
+import { AreaChart, Area, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { calculateDrawdownOverTime } from '@/lib/trading-utils';
 import { Trade } from '@/lib/types';
+import { CustomXAxis, CustomYAxis } from '@/components/analytics/charts/ChartAxes';
+import { ChartTooltip } from '@/components/analytics/charts/ChartTooltip';
+import { format } from 'date-fns';
 
 interface DrawdownChartProps {
   trades: Trade[];
@@ -10,68 +14,49 @@ interface DrawdownChartProps {
 }
 
 const DrawdownChart: React.FC<DrawdownChartProps> = ({ trades, onDataPointClick }) => {
-  const chartRef = useRef<HTMLCanvasElement>(null);
+  const data = useMemo(() => {
+    if (!trades) return [];
+    return calculateDrawdownOverTime(trades);
+  }, [trades]);
 
-  useEffect(() => {
-    if (chartRef.current && trades) {
-      const existingChart = Chart.getChart(chartRef.current);
-      if (existingChart) {
-        existingChart.destroy();
-      }
-
-      const isDark = document.documentElement.classList.contains('dark');
-      const textColor = isDark ? '#9CA3AF' : '#6B7280';
-      const gridColor = isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
-
-      const drawdownData = calculateDrawdownOverTime(trades);
-
-      new Chart(chartRef.current, {
-        type: 'line',
-        data: {
-          datasets: [{
-            label: 'Drawdown %',
-            data: drawdownData.map(d => ({ x: d.date, y: d.drawdownPercent })),
-            backgroundColor: 'rgba(239, 68, 68, 0.3)',
-            borderColor: '#EF4444',
-            fill: true,
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          onClick: (event, elements) => {
-            if (elements.length > 0 && onDataPointClick) {
-              const dataIndex = elements[0].index;
-              // Find the trade that corresponds to the drawdown point
-              // This assumes that the drawdown data is in the same order as the trades
-              const trade = trades[dataIndex];
-              if (trade) {
-                onDataPointClick(trade);
-              }
-            }
-          },
-          scales: {
-            x: { type: 'time', time: { unit: 'day' }, grid: { color: gridColor }, ticks: { color: textColor } },
-            y: { grid: { color: gridColor }, ticks: { color: textColor, callback: (val) => `${(val as number).toFixed(2)}%` } }
-          },
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              callbacks: {
-                label: function(context) {
-                  const value = context.parsed.y;
-                  if (value === null) return '';
-                  return `Drawdown: ${value.toFixed(2)}%`;
-                }
-              }
-            }
-          }
-        }
-      });
-    }
-  }, [trades, onDataPointClick]);
-
-  return <canvas ref={chartRef}></canvas>;
+  return (
+    <div className="w-full h-full min-h-[300px]">
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart
+          data={data}
+          margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+        >
+          <defs>
+            <linearGradient id="colorDrawdown" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor="hsl(var(--destructive))" stopOpacity={0.3} />
+              <stop offset="95%" stopColor="hsl(var(--destructive))" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+          <CustomXAxis
+            dataKey="date"
+            tickFormatter={(str) => format(new Date(str), 'MMM d')}
+          />
+          <CustomYAxis
+            tickFormatter={(val) => `${val.toFixed(1)}%`}
+          />
+          <Tooltip
+            content={<ChartTooltip label="Drawdown" formatter={(val) => `${Number(val).toFixed(2)}%`} />}
+            cursor={{ stroke: 'hsl(var(--muted-foreground))', strokeWidth: 1, strokeDasharray: '4 4' }}
+          />
+          <Area
+            type="monotone"
+            dataKey="drawdownPercent"
+            stroke="hsl(var(--destructive))"
+            strokeWidth={2}
+            fillOpacity={1}
+            fill="url(#colorDrawdown)"
+            name="Drawdown"
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
 };
 
 export default DrawdownChart;

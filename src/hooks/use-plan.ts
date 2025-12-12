@@ -7,7 +7,6 @@ const FREE_PLAN_FEATURES = {
   maxGoals: 5,
   aiInsights: false,
   backtesting: false,
-  ctraderIntegration: false,
   analytics: ['winRate', 'pnl'],
   diagrams: false,
 };
@@ -18,7 +17,6 @@ const PRO_PLAN_FEATURES = {
   maxGoals: Infinity,
   aiInsights: true,
   backtesting: true,
-  ctraderIntegration: true,
   analytics: ['winRate', 'pnl', 'drawdown', 'sharpeRatio'],
   diagrams: true,
 };

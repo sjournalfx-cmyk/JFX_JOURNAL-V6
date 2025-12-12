@@ -1,17 +1,25 @@
 {
-  "[project]/src/components/AiInsightsPage.tsx [app-client] (ecmascript, next/dynamic entry)": {
-    "id": "[project]/src/components/AiInsightsPage.tsx [app-client] (ecmascript, next/dynamic entry)",
+  "[project]/Downloads/JFX-JOURNAL-4.1/src/components/AiInsightsPage.tsx [app-client] (ecmascript, next/dynamic entry)": {
+    "id": "[project]/Downloads/JFX-JOURNAL-4.1/src/components/AiInsightsPage.tsx [app-client] (ecmascript, next/dynamic entry)",
     "files": [
-      "static/chunks/_b3ef2660._.js",
-      "static/chunks/src_components_AiInsightsPage_tsx_67542b27._.js"
+      "static/chunks/Downloads_JFX-JOURNAL-4_1_ff26c537._.js",
+      "static/chunks/Downloads_JFX-JOURNAL-4_1_src_components_AiInsightsPage_tsx_46e29ba2._.js"
     ]
   },
-  "[project]/src/components/LogTradeFormPage.tsx [app-client] (ecmascript, next/dynamic entry)": {
-    "id": "[project]/src/components/LogTradeFormPage.tsx [app-client] (ecmascript, next/dynamic entry)",
+  "[project]/Downloads/JFX-JOURNAL-4.1/src/components/LogTradeFormPage.tsx [app-client] (ecmascript, next/dynamic entry)": {
+    "id": "[project]/Downloads/JFX-JOURNAL-4.1/src/components/LogTradeFormPage.tsx [app-client] (ecmascript, next/dynamic entry)",
     "files": [
-      "static/chunks/src_d7514906._.js",
-      "static/chunks/node_modules_18c9567d._.js",
-      "static/chunks/src_components_LogTradeFormPage_tsx_67542b27._.js"
+      "static/chunks/Downloads_JFX-JOURNAL-4_1_src_dec080f2._.js",
+      "static/chunks/39eec_469d81c3._.js",
+      "static/chunks/Downloads_JFX-JOURNAL-4_1_src_components_LogTradeFormPage_tsx_46e29ba2._.js"
+    ]
+  },
+  "[project]/Downloads/JFX-JOURNAL-4.1/src/components/TradeHistoryPage.tsx [app-client] (ecmascript, next/dynamic entry)": {
+    "id": "[project]/Downloads/JFX-JOURNAL-4.1/src/components/TradeHistoryPage.tsx [app-client] (ecmascript, next/dynamic entry)",
+    "files": [
+      "static/chunks/Downloads_JFX-JOURNAL-4_1_src_19ecc4dc._.js",
+      "static/chunks/39eec_103072cf._.js",
+      "static/chunks/Downloads_JFX-JOURNAL-4_1_src_components_TradeHistoryPage_tsx_46e29ba2._.js"
     ]
   }
 }
