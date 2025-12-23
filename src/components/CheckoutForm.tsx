@@ -4,8 +4,8 @@
 import { PayPalScriptProvider, PayPalButtons } from "@paypal/react-paypal-js";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useFirebase } from "@/firebase";
-import { updateUserPlan } from "@/lib/firebase/trading-service";
+import { useSupabase } from "@/lib/supabase/provider";
+import { updateUserPlan } from "@/lib/storage/admin-storage-service";
 import { Loader2 } from "lucide-react";
 import React from "react";
 
@@ -14,11 +14,11 @@ export function CheckoutForm() {
     const { toast } = useToast();
     const router = useRouter();
     const searchParams = useSearchParams();
-    const { user, firestore } = useFirebase();
+    const { user } = useSupabase();
 
     const plan = searchParams.get('plan')?.toLowerCase() || 'pro';
     const isYearly = searchParams.get('yearly') === 'true';
-    
+
     const PAYPAL_CLIENT_ID = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID;
 
     const planPrices: { [key: string]: { monthly: string; yearly: string } } = {
@@ -36,7 +36,7 @@ export function CheckoutForm() {
             </div>
         );
     }
-     if (!user || !firestore) {
+    if (!user) {
         return (
             <div className="flex items-center justify-center">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -60,8 +60,8 @@ export function CheckoutForm() {
                             description: "Your subscription has been activated.",
                         });
                         try {
-                           await updateUserPlan(firestore, user.uid, plan as 'pro' | 'premium');
-                           router.push('/?subscription=success');
+                            await updateUserPlan(user.id, plan as 'pro' | 'premium');
+                            router.push('/?subscription=success');
                         } catch (error) {
                             toast({
                                 variant: "destructive",
@@ -71,7 +71,7 @@ export function CheckoutForm() {
                         }
                     }}
                     onError={(err) => {
-                         toast({
+                        toast({
                             variant: "destructive",
                             title: "Payment Error",
                             description: "An error occurred during the payment process. Please try again.",

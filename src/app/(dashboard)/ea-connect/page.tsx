@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/switch';
-import { useFirebase } from '@/firebase';
+import { useSupabase } from '@/lib/supabase/provider';
 import { createTrade } from '@/lib/storage/trading-storage-service';
 import { updateUserProfile } from '@/lib/storage/profile-storage-service';
 import { useToast } from '@/hooks/use-toast';
@@ -85,7 +85,7 @@ const SYNC_TO_HISTORY_STORAGE = 'ea_sync_to_history';
 const DEFAULT_SYNC_KEY = 'default_user';
 
 export default function EAConnectPage() {
-  const { user, firestore } = useFirebase();
+  const { user } = useSupabase();
   const { toast } = useToast();
 
   const [syncKey, setSyncKey] = useState<string>(DEFAULT_SYNC_KEY);
@@ -237,14 +237,14 @@ export default function EAConnectPage() {
       exitTimestamp: closeDate,
       detailedNotes: `EA Trade #${eaTrade.ticket}${eaTrade.comment ? ` - ${eaTrade.comment}` : ''}`,
       tags: ['EA-Import', `Ticket-${eaTrade.ticket}`],
-      userId: user?.uid || '',
+      userId: user?.id || '',
       createdAt: new Date(),
       updatedAt: new Date(),
     };
-  }, [user?.uid]);
+  }, [user?.id]);
 
   const importEATrades = useCallback(async (trades: EATrade[]) => {
-    if (!user?.uid || !firestore || isImporting) return;
+    if (!user?.id || isImporting) return;
     setIsImporting(true);
     setImportProgress({ total: trades.length, current: 0, currentTicket: 0 });
 
@@ -256,7 +256,7 @@ export default function EAConnectPage() {
         setImportProgress(prev => ({ ...prev, current: importedCount + skippedCount + 1, currentTicket: eaTrade.ticket }));
 
         try {
-          await createTrade(firestore, user.uid, convertEATradeToAppTrade(eaTrade));
+          await createTrade(user.id, convertEATradeToAppTrade(eaTrade));
           setImportedTickets((prev) => new Set([...prev, eaTrade.ticket]));
           importedCount++;
         } catch (error: any) {
@@ -274,13 +274,13 @@ export default function EAConnectPage() {
       setIsImporting(false);
       setImportProgress(prev => ({ ...prev, current: prev.total })); // Complete
     }
-  }, [user?.uid, firestore, isImporting, importedTickets, convertEATradeToAppTrade, toast, addTimelineEvent]);
+  }, [user?.id, isImporting, importedTickets, convertEATradeToAppTrade, toast, addTimelineEvent]);
 
   const handleUseEABalance = async () => {
-    if (!user?.uid || !session?.account || isUpdatingBalance) return;
+    if (!user?.id || !session?.account || isUpdatingBalance) return;
     setIsUpdatingBalance(true);
     try {
-      await updateUserProfile(firestore, user.uid, { accountBalance: session.account.balance, currency: session.account.currency });
+      await updateUserProfile(user.id, { accountBalance: session.account.balance, currency: session.account.currency });
       toast({ title: 'Account Updated', description: `Balance set to ${session.account.currency} ${session.account.balance.toFixed(2)}` });
       addTimelineEvent('info', 'Balance Updated', `Set to ${session.account.balance}`);
     } catch (error: any) {
@@ -290,7 +290,7 @@ export default function EAConnectPage() {
 
   // Auto-import effect - Optimized to prevent loops
   useEffect(() => {
-    if (!syncToHistory || !session?.trades?.length || !user?.uid || isImporting) return;
+    if (!syncToHistory || !session?.trades?.length || !user?.id || isImporting) return;
 
     // Only trigger if we have NEW trades that haven't been imported
     const newTrades = session.trades.filter((trade) => !importedTickets.has(trade.ticket));
@@ -298,7 +298,7 @@ export default function EAConnectPage() {
     if (newTrades.length > 0) {
       importEATrades(newTrades);
     }
-  }, [session?.trades, syncToHistory, user?.uid, isImporting, importedTickets, importEATrades]);
+  }, [session?.trades, syncToHistory, user?.id, isImporting, importedTickets, importEATrades]);
 
   const downloadUrl = useMemo(() => `/api/ea-download?syncKey=${encodeURIComponent(syncKey)}&backendUrl=${encodeURIComponent(backendUrl)}`, [syncKey, backendUrl]);
 

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useFirebase } from '../firebase';
+import { useSupabase } from '@/lib/supabase/provider';
 import { getUserProfile } from '@/lib/storage/profile-storage-service';
 
 export function useUserPreferences() {
-  const { user } = useFirebase();
+  const { user: supabaseUser } = useSupabase();
+  const user = supabaseUser ? { uid: supabaseUser.id } : null;
   const [currency, setCurrency] = useState('USD');
   const [isLoading, setIsLoading] = useState(true);
 

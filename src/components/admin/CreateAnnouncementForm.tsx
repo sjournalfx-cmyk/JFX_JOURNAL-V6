@@ -15,13 +15,13 @@ import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, Loader2, Megaphone } from 'lucide-react';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import { createAnnouncementAndNotifyUsers } from '@/lib/firebase/admin-service';
-import { useFirebase } from '@/firebase';
+import { createAnnouncementAndNotifyUsers } from '@/lib/storage/admin-storage-service';
+import { useSupabase } from '@/lib/supabase/provider';
 import { cn } from '@/lib/utils';
 import { announcementSchema } from '@/lib/types';
 
 export default function CreateAnnouncementForm({ onAnnouncementCreated }: { onAnnouncementCreated: () => void }) {
-  const { firestore } = useFirebase();
+  const { supabase } = useSupabase();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -36,10 +36,8 @@ export default function CreateAnnouncementForm({ onAnnouncementCreated }: { onAn
   });
 
   const onSubmit = async (values: z.infer<typeof announcementSchema>) => {
-    if (!firestore) return;
-    setIsLoading(true);
     try {
-      await createAnnouncementAndNotifyUsers(firestore, values);
+      await createAnnouncementAndNotifyUsers(values);
       toast({ title: 'Success', description: 'Announcement created successfully.' });
       form.reset();
       onAnnouncementCreated();

@@ -2,56 +2,14 @@
   "node": {
     "6047fedc31b2393eb6cfbfbd941eff3dae8042d418": {
       "workers": {
-        "app/(dashboard)/analytics/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/analytics/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
-          "async": false,
-          "exportedName": "generateMermaidDiagramFlow",
-          "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts"
-        },
-        "app/(dashboard)/annotate/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/annotate/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
-          "async": false,
-          "exportedName": "generateMermaidDiagramFlow",
-          "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts"
-        },
-        "app/(dashboard)/calculators/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/calculators/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
-          "async": false,
-          "exportedName": "generateMermaidDiagramFlow",
-          "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts"
-        },
-        "app/(dashboard)/discipline/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/discipline/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
-          "async": false,
-          "exportedName": "generateMermaidDiagramFlow",
-          "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts"
-        },
-        "app/(dashboard)/ea-connect/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/ea-connect/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
-          "async": false,
-          "exportedName": "generateMermaidDiagramFlow",
-          "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts"
-        },
-        "app/(dashboard)/goals-targets/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/goals-targets/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
-          "async": false,
-          "exportedName": "generateMermaidDiagramFlow",
-          "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts"
-        },
-        "app/(dashboard)/notes/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/notes/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
+        "app/(dashboard)/log-trade/page": {
+          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/log-trade/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
           "async": false,
           "exportedName": "generateMermaidDiagramFlow",
           "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts"
         },
         "app/(dashboard)/page": {
           "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
-          "async": false,
-          "exportedName": "generateMermaidDiagramFlow",
-          "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts"
-        },
-        "app/(dashboard)/tables-diagrams/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/tables-diagrams/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
           "async": false,
           "exportedName": "generateMermaidDiagramFlow",
           "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts"
@@ -64,15 +22,8 @@
         }
       },
       "layer": {
-        "app/(dashboard)/analytics/page": "action-browser",
-        "app/(dashboard)/annotate/page": "action-browser",
-        "app/(dashboard)/calculators/page": "action-browser",
-        "app/(dashboard)/discipline/page": "action-browser",
-        "app/(dashboard)/ea-connect/page": "action-browser",
-        "app/(dashboard)/goals-targets/page": "action-browser",
-        "app/(dashboard)/notes/page": "action-browser",
+        "app/(dashboard)/log-trade/page": "action-browser",
         "app/(dashboard)/page": "action-browser",
-        "app/(dashboard)/tables-diagrams/page": "action-browser",
         "app/(dashboard)/trade-history/page": "action-browser"
       },
       "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts",
@@ -80,56 +31,14 @@
     },
     "608e43c011a842779ac3d6c9583b9aef0cfe00b57c": {
       "workers": {
-        "app/(dashboard)/analytics/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/analytics/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
-          "async": false,
-          "exportedName": "fixMermaidDiagramFlow",
-          "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts"
-        },
-        "app/(dashboard)/annotate/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/annotate/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
-          "async": false,
-          "exportedName": "fixMermaidDiagramFlow",
-          "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts"
-        },
-        "app/(dashboard)/calculators/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/calculators/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
-          "async": false,
-          "exportedName": "fixMermaidDiagramFlow",
-          "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts"
-        },
-        "app/(dashboard)/discipline/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/discipline/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
-          "async": false,
-          "exportedName": "fixMermaidDiagramFlow",
-          "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts"
-        },
-        "app/(dashboard)/ea-connect/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/ea-connect/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
-          "async": false,
-          "exportedName": "fixMermaidDiagramFlow",
-          "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts"
-        },
-        "app/(dashboard)/goals-targets/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/goals-targets/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
-          "async": false,
-          "exportedName": "fixMermaidDiagramFlow",
-          "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts"
-        },
-        "app/(dashboard)/notes/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/notes/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
+        "app/(dashboard)/log-trade/page": {
+          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/log-trade/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
           "async": false,
           "exportedName": "fixMermaidDiagramFlow",
           "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts"
         },
         "app/(dashboard)/page": {
           "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
-          "async": false,
-          "exportedName": "fixMermaidDiagramFlow",
-          "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts"
-        },
-        "app/(dashboard)/tables-diagrams/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/tables-diagrams/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
           "async": false,
           "exportedName": "fixMermaidDiagramFlow",
           "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts"
@@ -142,15 +51,8 @@
         }
       },
       "layer": {
-        "app/(dashboard)/analytics/page": "action-browser",
-        "app/(dashboard)/annotate/page": "action-browser",
-        "app/(dashboard)/calculators/page": "action-browser",
-        "app/(dashboard)/discipline/page": "action-browser",
-        "app/(dashboard)/ea-connect/page": "action-browser",
-        "app/(dashboard)/goals-targets/page": "action-browser",
-        "app/(dashboard)/notes/page": "action-browser",
+        "app/(dashboard)/log-trade/page": "action-browser",
         "app/(dashboard)/page": "action-browser",
-        "app/(dashboard)/tables-diagrams/page": "action-browser",
         "app/(dashboard)/trade-history/page": "action-browser"
       },
       "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts",
@@ -158,56 +60,14 @@
     },
     "408c4f0d5dec9ad7da1000d77248596ea13dc2bdc7": {
       "workers": {
-        "app/(dashboard)/analytics/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/analytics/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
-          "async": false,
-          "exportedName": "importTradesFromImage",
-          "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts"
-        },
-        "app/(dashboard)/annotate/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/annotate/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
-          "async": false,
-          "exportedName": "importTradesFromImage",
-          "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts"
-        },
-        "app/(dashboard)/calculators/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/calculators/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
-          "async": false,
-          "exportedName": "importTradesFromImage",
-          "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts"
-        },
-        "app/(dashboard)/discipline/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/discipline/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
-          "async": false,
-          "exportedName": "importTradesFromImage",
-          "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts"
-        },
-        "app/(dashboard)/ea-connect/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/ea-connect/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
-          "async": false,
-          "exportedName": "importTradesFromImage",
-          "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts"
-        },
-        "app/(dashboard)/goals-targets/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/goals-targets/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
-          "async": false,
-          "exportedName": "importTradesFromImage",
-          "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts"
-        },
-        "app/(dashboard)/notes/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/notes/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
+        "app/(dashboard)/log-trade/page": {
+          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/log-trade/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
           "async": false,
           "exportedName": "importTradesFromImage",
           "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts"
         },
         "app/(dashboard)/page": {
           "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
-          "async": false,
-          "exportedName": "importTradesFromImage",
-          "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts"
-        },
-        "app/(dashboard)/tables-diagrams/page": {
-          "moduleId": "[project]/Downloads/JFX-JOURNAL-4.1/.next-internal/server/app/(dashboard)/tables-diagrams/page/actions.js { ACTIONS_MODULE0 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/index.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
           "async": false,
           "exportedName": "importTradesFromImage",
           "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts"
@@ -220,15 +80,8 @@
         }
       },
       "layer": {
-        "app/(dashboard)/analytics/page": "action-browser",
-        "app/(dashboard)/annotate/page": "action-browser",
-        "app/(dashboard)/calculators/page": "action-browser",
-        "app/(dashboard)/discipline/page": "action-browser",
-        "app/(dashboard)/ea-connect/page": "action-browser",
-        "app/(dashboard)/goals-targets/page": "action-browser",
-        "app/(dashboard)/notes/page": "action-browser",
+        "app/(dashboard)/log-trade/page": "action-browser",
         "app/(dashboard)/page": "action-browser",
-        "app/(dashboard)/tables-diagrams/page": "action-browser",
         "app/(dashboard)/trade-history/page": "action-browser"
       },
       "filename": "Downloads/JFX-JOURNAL-4.1/src/ai/flows/import-trades-from-image.ts",

@@ -7,14 +7,14 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { UploadIcon, ReloadIcon, ImageIcon, Cross2Icon } from '@radix-ui/react-icons';
 import { importTradesFromImage } from '@/ai/flows/import-trades-from-image';
-import { createTrade } from '@/lib/firebase/trading-service';
-import { useFirebase } from '@/firebase';
+import { createTrade } from '@/lib/storage/trading-storage-service';
+import { useSupabase } from '@/lib/supabase/provider';
 import { Trade } from '@/lib/types';
 import Image from 'next/image';
 import { useDropzone } from 'react-dropzone';
 import { cn } from '@/lib/utils';
 import { StatefulButton } from './ui/stateful-button';
-import { logFeatureUsage } from '@/lib/firebase/analytics-service';
+import { logFeatureUsage } from '@/lib/storage/analytics-storage-service';
 
 interface AIImporterProps {
   isOpen: boolean;
@@ -23,7 +23,7 @@ interface AIImporterProps {
 }
 
 export default function AIImporter({ isOpen, onClose, onImportComplete }: AIImporterProps) {
-  const { firestore, user } = useFirebase();
+  const { user } = useSupabase();
   const { toast } = useToast();
   const [isImporting, setIsImporting] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -48,7 +48,7 @@ export default function AIImporter({ isOpen, onClose, onImportComplete }: AIImpo
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    accept: { 
+    accept: {
       'image/*': ['.png', '.gif', '.jpeg', '.jpg'],
       'text/csv': ['.csv'],
       'application/pdf': ['.pdf'],
@@ -57,7 +57,7 @@ export default function AIImporter({ isOpen, onClose, onImportComplete }: AIImpo
   });
 
   const handleImport = async () => {
-    if (!selectedFile || !firestore || !user) {
+    if (!selectedFile || !user) {
       toast({
         variant: 'destructive',
         title: 'Missing Information',
@@ -65,14 +65,14 @@ export default function AIImporter({ isOpen, onClose, onImportComplete }: AIImpo
       });
       return;
     }
-    
+
     if (!selectedFile.type.startsWith('image/')) {
-        toast({
-            variant: 'destructive',
-            title: 'Unsupported File Type',
-            description: 'Currently, only image imports are supported. PDF and CSV support is coming soon!',
-        });
-        return;
+      toast({
+        variant: 'destructive',
+        title: 'Unsupported File Type',
+        description: 'Currently, only image imports are supported. PDF and CSV support is coming soon!',
+      });
+      return;
     }
 
 
@@ -80,18 +80,18 @@ export default function AIImporter({ isOpen, onClose, onImportComplete }: AIImpo
     setButtonState("loading");
 
     try {
-      await logFeatureUsage(firestore, user.uid, 'ai-importer');
+      await logFeatureUsage(user.id, 'ai-importer');
       const reader = new FileReader();
       reader.readAsDataURL(selectedFile);
       reader.onload = async (event) => {
         try {
           const imageDataUri = event.target?.result as string;
-          
+
           if (!imageDataUri || typeof imageDataUri !== 'string') {
             throw new Error('Failed to read image file.');
           }
 
-          const { trades: extractedTrades } = await importTradesFromImage({ image: imageDataUri, userId: user.uid });
+          const { trades: extractedTrades } = await importTradesFromImage({ image: imageDataUri, userId: user.id });
 
           if (!extractedTrades || extractedTrades.length === 0) {
             toast({
@@ -160,8 +160,8 @@ export default function AIImporter({ isOpen, onClose, onImportComplete }: AIImpo
                 tags: [],
                 linkedRules: [],
               };
-              
-              await createTrade(firestore, user.uid, newTrade);
+
+              await createTrade(user.id, newTrade);
               importedCount++;
             } catch (tradeError: any) {
               failedCount++;
@@ -186,8 +186,8 @@ export default function AIImporter({ isOpen, onClose, onImportComplete }: AIImpo
 
           setButtonState("success");
           setTimeout(() => {
-              onImportComplete();
-              handleClose();
+            onImportComplete();
+            handleClose();
           }, 1500);
         } catch (importError: any) {
           console.error('Error during import processing:', importError);
@@ -225,7 +225,7 @@ export default function AIImporter({ isOpen, onClose, onImportComplete }: AIImpo
     setSelectedFile(null);
     setPreviewUrl(null);
   };
-  
+
   const handleClose = () => {
     if (isImporting) return;
     handleClear();
@@ -244,9 +244,9 @@ export default function AIImporter({ isOpen, onClose, onImportComplete }: AIImpo
         </DialogHeader>
         <div className="space-y-6 py-4">
           <div {...getRootProps()} className={cn(
-              "relative flex flex-col items-center justify-center w-full h-64 rounded-lg border-2 border-dashed border-border text-center p-6 transition-colors duration-200",
-              isDragActive ? "border-primary bg-primary/10" : "bg-background hover:border-muted-foreground",
-              (previewUrl || selectedFile) && "border-solid"
+            "relative flex flex-col items-center justify-center w-full h-64 rounded-lg border-2 border-dashed border-border text-center p-6 transition-colors duration-200",
+            isDragActive ? "border-primary bg-primary/10" : "bg-background hover:border-muted-foreground",
+            (previewUrl || selectedFile) && "border-solid"
           )}>
             <input {...getInputProps()} />
 
@@ -254,23 +254,23 @@ export default function AIImporter({ isOpen, onClose, onImportComplete }: AIImpo
               <>
                 <Image src={previewUrl} alt="Screenshot preview" fill className="rounded-md object-contain" />
                 <div className="absolute top-2 right-2 z-10">
-                    <Button variant="destructive" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); handleClear(); }}>
-                        <Cross2Icon className="h-4 w-4" />
-                    </Button>
+                  <Button variant="destructive" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); handleClear(); }}>
+                    <Cross2Icon className="h-4 w-4" />
+                  </Button>
                 </div>
               </>
             )}
 
             {!previewUrl && selectedFile && (
-                <div className="flex flex-col items-center">
-                    <p className="font-semibold">{selectedFile.name}</p>
-                    <p className="text-sm text-muted-foreground">{(selectedFile.size / 1024).toFixed(2)} KB</p>
-                    <Button variant="destructive" size="sm" className="mt-4" onClick={(e) => { e.stopPropagation(); handleClear(); }}>
-                        Remove
-                    </Button>
-                </div>
+              <div className="flex flex-col items-center">
+                <p className="font-semibold">{selectedFile.name}</p>
+                <p className="text-sm text-muted-foreground">{(selectedFile.size / 1024).toFixed(2)} KB</p>
+                <Button variant="destructive" size="sm" className="mt-4" onClick={(e) => { e.stopPropagation(); handleClear(); }}>
+                  Remove
+                </Button>
+              </div>
             )}
-            
+
             {!selectedFile && (
               <div className="flex flex-col items-center">
                 <UploadIcon className="mx-auto h-12 w-12 text-muted-foreground" />

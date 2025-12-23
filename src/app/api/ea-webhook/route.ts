@@ -1,17 +1,14 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import fs from 'fs/promises';
-import path from 'path';
 import { isRateLimited } from '@/lib/ea/rate-limiter';
 import { eaEvents } from '@/lib/ea/events';
+import { logger } from '@/lib/logger';
+import { supabaseAdmin } from '@/lib/supabase/server';
 
 /**
- * Robust EA webhook endpoint that persists data to local JSON files.
- * Uses per-session files to avoid locking issues and improve concurrency.
+ * Robust EA webhook endpoint that persists data to Supabase.
  */
-
-const SESSIONS_DIR = path.join(process.cwd(), 'tmp', 'sessions');
 
 // Maximum age for session data (24 hours)
 const MAX_SESSION_AGE_MS = 24 * 60 * 60 * 1000;
@@ -92,35 +89,21 @@ const corsHeaders = {
 };
 
 /**
- * Ensures the sessions directory exists
- */
-async function ensureSessionsDir(): Promise<void> {
-  try {
-    await fs.mkdir(SESSIONS_DIR, { recursive: true });
-  } catch (error) {
-    // Ignore error if dir exists
-  }
-}
-
-/**
- * Safely reads a specific session from disk
+ * Safely reads a specific session from Supabase
  */
 async function readSession(syncKey: string): Promise<SessionEntry | null> {
-  await ensureSessionsDir();
-  // Sanitize filename to prevent directory traversal
-  const safeKey = syncKey.replace(/[^a-zA-Z0-9_-]/g, '');
-  const filePath = path.join(SESSIONS_DIR, `${safeKey}.json`);
-
   try {
-    const raw = await fs.readFile(filePath, 'utf-8');
-    const entry = JSON.parse(raw) as SessionEntry;
+    const { data, error } = await supabaseAdmin
+      .from('ea_sessions')
+      .select('*')
+      .eq('syncKey', syncKey)
+      .single();
 
-    // Check if stale
-    if (Date.now() - entry.lastUpdated > MAX_SESSION_AGE_MS) {
-      return null;
-    }
+    if (error || !data) return null;
 
-    // Ensure stats object exists (migration for legacy data)
+    const entry = data.data as SessionEntry;
+
+    // Ensure stats object exists
     if (!entry.stats) {
       entry.stats = {
         totalSyncs: 0,
@@ -132,30 +115,29 @@ async function readSession(syncKey: string): Promise<SessionEntry | null> {
     }
 
     return entry;
-  } catch (error: any) {
-    if (error.code !== 'ENOENT') {
-      console.error(`Failed to read session ${syncKey}:`, error);
-    }
+  } catch (error) {
+    logger.error(`Failed to read session ${syncKey} from Supabase`, error);
     return null;
   }
 }
 
 /**
- * Safely writes a specific session to disk
+ * Safely writes a specific session to Supabase
  */
 async function writeSession(syncKey: string, data: SessionEntry): Promise<void> {
-  await ensureSessionsDir();
-  const safeKey = syncKey.replace(/[^a-zA-Z0-9_-]/g, '');
-  const filePath = path.join(SESSIONS_DIR, `${safeKey}.json`);
-  const tempFile = `${filePath}.tmp`;
-
   try {
-    await fs.writeFile(tempFile, JSON.stringify(data, null, 2), 'utf-8');
-    await fs.rename(tempFile, filePath);
+    const { error } = await supabaseAdmin
+      .from('ea_sessions')
+      .upsert({
+        syncKey,
+        data,
+        lastUpdated: new Date().toISOString()
+      }, { onConflict: 'syncKey' });
+
+    if (error) throw error;
   } catch (error) {
-    console.error(`Failed to write session ${syncKey}:`, error);
-    try { await fs.unlink(tempFile); } catch { }
-    throw new Error('Failed to persist session data');
+    logger.error(`Failed to write session ${syncKey} to Supabase`, error);
+    throw new Error('Failed to persist session data to database');
   }
 }
 
@@ -212,7 +194,7 @@ export async function GET(request: NextRequest) {
       { status: 200, headers: corsHeaders }
     );
   } catch (error: any) {
-    console.error('EA webhook GET error:', error);
+    logger.error('EA webhook GET error', error);
     return NextResponse.json(
       { success: false, error: 'Internal server error' },
       { status: 500, headers: corsHeaders }
@@ -351,10 +333,11 @@ export async function POST(req: NextRequest) {
       { status: 200, headers: corsHeaders }
     );
   } catch (error: any) {
-    console.error('EA webhook POST error:', error);
+    logger.error('EA webhook POST error', error);
     return NextResponse.json(
       { success: false, error: error?.message || 'Internal server error' },
       { status: 500, headers: corsHeaders }
     );
   }
 }
+

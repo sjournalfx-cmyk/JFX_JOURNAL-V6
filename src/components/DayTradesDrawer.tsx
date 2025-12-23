@@ -15,7 +15,6 @@ import { calculatePnL, formatCurrency } from '@/lib/trading-utils';
 import { Badge } from './ui/badge';
 import { TrendingUp, TrendingDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Timestamp } from 'firebase/firestore';
 
 interface DayTradesDrawerProps {
   isOpen: boolean;
@@ -54,9 +53,7 @@ export default function DayTradesDrawer({
                 {trades.map((trade) => {
                   const pnl = calculatePnL(trade);
                   const isWin = pnl > 0;
-                  const tradeDate = trade.dateTime instanceof Timestamp
-                    ? trade.dateTime.toDate()
-                    : new Date(trade.dateTime);
+                  const tradeDate = trade.dateTime ? new Date(trade.dateTime) : new Date();
 
                   return (
                     <div

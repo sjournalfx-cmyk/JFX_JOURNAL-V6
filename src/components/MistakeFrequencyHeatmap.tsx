@@ -5,7 +5,6 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Trade } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { Timestamp } from 'firebase/firestore';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Info } from 'lucide-react';
 
@@ -33,11 +32,14 @@ const MistakeFrequencyHeatmap: React.FC<MistakeFrequencyHeatmapProps> = ({ trade
     };
 
     trades.forEach(trade => {
-      const dateTime = trade.dateTime instanceof Timestamp ? trade.dateTime.toDate() : new Date(trade.dateTime);
+      if (!trade.dateTime) return;
+      const dateTime = new Date(trade.dateTime);
+      if (isNaN(dateTime.getTime())) return;
+
       const day = dateTime.getDay();
       const hour = dateTime.getHours();
 
-      const score = adherenceScores[trade.adherence];
+      const score = trade.adherence ? adherenceScores[trade.adherence] : 0;
       if (score) {
         grid[day][hour] += score;
         totals.days[day] += score;
@@ -86,25 +88,25 @@ const MistakeFrequencyHeatmap: React.FC<MistakeFrequencyHeatmapProps> = ({ trade
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
-            <div>
-                <CardTitle>Mistake Frequency Heatmap</CardTitle>
-                <CardDescription>Visualizing when you deviate from your plan.</CardDescription>
-            </div>
-            <TooltipProvider>
-                <Tooltip>
-                    <TooltipTrigger>
-                        <Info className="h-4 w-4 text-muted-foreground" />
-                    </TooltipTrigger>
-                    <TooltipContent>
-                        <p className="max-w-xs">This heatmap scores mistakes based on plan adherence: Minor Deviation (1pt), Major Deviation (2pts), No Plan (3pts). A higher score indicates a more significant deviation.</p>
-                    </TooltipContent>
-                </Tooltip>
-            </TooltipProvider>
+          <div>
+            <CardTitle>Mistake Frequency Heatmap</CardTitle>
+            <CardDescription>Visualizing when you deviate from your plan.</CardDescription>
+          </div>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger>
+                <Info className="h-4 w-4 text-muted-foreground" />
+              </TooltipTrigger>
+              <TooltipContent>
+                <p className="max-w-xs">This heatmap scores mistakes based on plan adherence: Minor Deviation (1pt), Major Deviation (2pts), No Plan (3pts). A higher score indicates a more significant deviation.</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         </div>
       </CardHeader>
       <CardContent>
         <div className="overflow-x-auto pb-4">
-          <div className="grid gap-1" style={{ gridTemplateColumns: `auto repeat(24, minmax(0, 1fr)) auto`}}>
+          <div className="grid gap-1" style={{ gridTemplateColumns: `auto repeat(24, minmax(0, 1fr)) auto` }}>
             {/* Header */}
             <div />
             {hours.map(hour => <div key={hour} className="text-center text-xs text-muted-foreground w-12">{String(hour).padStart(2, '0')}</div>)}

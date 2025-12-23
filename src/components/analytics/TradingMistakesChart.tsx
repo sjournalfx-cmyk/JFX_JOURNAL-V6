@@ -14,7 +14,7 @@ interface TradingMistakesChartProps {
 
 const TradingMistakesChart: React.FC<TradingMistakesChartProps> = ({ data }) => {
   return (
-    <ResponsiveContainer width="100%" height={300}>
+    <ResponsiveContainer width="100%" height="100%">
       <BarChart
         data={data}
         layout="vertical"

@@ -1,64 +1,25 @@
 /**
- * Notification Storage Service - localStorage implementation
- * Replaces Firebase notification-service.ts
+ * Notification Storage Service - Supabase implementation
  */
 
 import { AppNotification } from '@/lib/types';
-import { storage, generateId } from './local-storage-service';
-
-const STORAGE_KEY = 'jfx_notifications';
-
-const notificationsStorage = {
-  getAll: (userId: string): AppNotification[] => {
-    const all = storage.get<AppNotification[]>(STORAGE_KEY, []) || [];
-    return all.filter(n => n.userId === userId);
-  },
-
-  getById: (userId: string, id: string): AppNotification | null => {
-    const notifications = notificationsStorage.getAll(userId);
-    return notifications.find(n => n.id === id) || null;
-  },
-
-  create: (userId: string, notificationData: Omit<AppNotification, 'id' | 'createdAt' | 'read' | 'userId'> & { message: string }): string => {
-    const all = storage.get<AppNotification[]>(STORAGE_KEY, []) || [];
-    const newNotification: AppNotification = {
-      ...notificationData,
-      id: generateId(),
-      userId,
-      createdAt: new Date().toISOString(),
-      read: false,
-    };
-    all.push(newNotification);
-    storage.set(STORAGE_KEY, all);
-    return newNotification.id;
-  },
-
-  update: (userId: string, id: string, updates: Partial<AppNotification>): void => {
-    const all = storage.get<AppNotification[]>(STORAGE_KEY, []) || [];
-    const index = all.findIndex(n => n.id === id && n.userId === userId);
-    if (index === -1) throw new Error(`Notification with id ${id} not found`);
-    
-    all[index] = {
-      ...all[index],
-      ...updates,
-    };
-    storage.set(STORAGE_KEY, all);
-  },
-
-  delete: (userId: string, id: string): void => {
-    const all = storage.get<AppNotification[]>(STORAGE_KEY, []) || [];
-    const filtered = all.filter(n => !(n.id === id && n.userId === userId));
-    storage.set(STORAGE_KEY, filtered);
-  },
-};
+import { supabase } from '@/lib/supabase/client';
 
 export const createNotification = async (
   _firestore: any,
   userId: string,
-  notification: Omit<AppNotification, 'id' | 'createdAt' | 'read' | 'userId' | 'description'> & { message: string }
+  notification: Omit<AppNotification, 'id' | 'createdAt' | 'read' | 'userId'> & { message: string }
 ): Promise<string> => {
   if (!userId) throw new Error('User ID is required to create a notification.');
-  return notificationsStorage.create(userId, notification);
+
+  const { data, error } = await supabase
+    .from('notifications')
+    .insert([{ ...notification, userId, read: false }])
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data.id;
 };
 
 export const updateNotificationAsRead = async (
@@ -66,18 +27,26 @@ export const updateNotificationAsRead = async (
   userId: string,
   notificationId: string,
 ): Promise<void> => {
-  notificationsStorage.update(userId, notificationId, { read: true });
+  const { error } = await supabase
+    .from('notifications')
+    .update({ read: true })
+    .eq('id', notificationId)
+    .eq('userId', userId);
+
+  if (error) throw error;
 };
 
 export const markAllNotificationsAsRead = async (
   _firestore: any,
   userId: string,
 ): Promise<void> => {
-  const notifications = notificationsStorage.getAll(userId);
-  const unread = notifications.filter(n => !n.read);
-  unread.forEach(n => {
-    notificationsStorage.update(userId, n.id, { read: true });
-  });
+  const { error } = await supabase
+    .from('notifications')
+    .update({ read: true })
+    .eq('userId', userId)
+    .eq('read', false);
+
+  if (error) throw error;
 };
 
 export const getUserNotificationsQuery = (_firestore: any, userId: string) => {
@@ -92,9 +61,29 @@ export const deleteNotification = async (
   userId: string,
   notificationId: string,
 ): Promise<void> => {
-  notificationsStorage.delete(userId, notificationId);
+  const { error } = await supabase
+    .from('notifications')
+    .delete()
+    .eq('id', notificationId)
+    .eq('userId', userId);
+
+  if (error) throw error;
 };
 
-export const getUserNotifications = (userId: string): AppNotification[] => {
-  return notificationsStorage.getAll(userId);
+export const getUserNotifications = async (userId: string): Promise<AppNotification[]> => {
+  if (!userId) return [];
+
+  const { data, error } = await supabase
+    .from('notifications')
+    .select('*')
+    .eq('userId', userId)
+    .order('createdAt', { ascending: false });
+
+  if (error) {
+    console.error('Error fetching notifications:', error.message || error);
+    return [];
+  }
+
+  return data as AppNotification[];
 };
+

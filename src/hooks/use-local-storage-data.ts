@@ -1,17 +1,15 @@
 /**
- * React hooks for localStorage data
+ * React hooks for Supabase data
  * Replaces Firebase hooks (useDoc, useCollection, etc.)
  */
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { Trade, Note, UserProfile, TableData, Diagram } from '@/lib/types';
-import { tradesStorage, notesStorage, profileStorage, tablesStorage, diagramsStorage } from '@/lib/storage/local-storage-service';
-import { getUserTrades } from '@/lib/storage/trading-storage-service';
+import { getUserTrades, getTradeById } from '@/lib/storage/trading-storage-service';
 import { getUserNotes } from '@/lib/storage/notes-storage-service';
 import { getUserProfile } from '@/lib/storage/profile-storage-service';
-import { getTables } from '@/lib/storage/table-storage-service';
-import { getDiagrams } from '@/lib/storage/diagram-storage-service';
 import { getUserNotifications } from '@/lib/storage/notification-storage-service';
+import { supabase } from '@/lib/supabase/client';
 
 // Hook for single document (like useDoc)
 export function useLocalDoc<T>(
@@ -34,24 +32,28 @@ export function useLocalDoc<T>(
       return;
     }
 
-    setIsLoading(true);
-    try {
-      let result: T | null = null;
+    const fetchData = async () => {
+      setIsLoading(true);
+      try {
+        let result: T | null = null;
 
-      if (queryRef.type === 'trade-doc-ref') {
-        result = tradesStorage.getById(queryRef.id) as T;
-      } else if (queryRef.type === 'profile-doc-ref') {
-        result = getUserProfile(queryRef.id) as T;
+        if (queryRef.type === 'trade-doc-ref') {
+          result = await getTradeById(queryRef.id) as T;
+        } else if (queryRef.type === 'profile-doc-ref') {
+          result = await getUserProfile(queryRef.id) as T;
+        }
+
+        setData(result);
+        setError(null);
+      } catch (err) {
+        setError(err instanceof Error ? err : new Error('Unknown error'));
+        setData(null);
+      } finally {
+        setIsLoading(false);
       }
+    };
 
-      setData(result);
-      setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err : new Error('Unknown error'));
-      setData(null);
-    } finally {
-      setIsLoading(false);
-    }
+    fetchData();
   }, [queryRef, options?.enabled]);
 
   return { data, isLoading, error };
@@ -78,110 +80,62 @@ export function useLocalCollection<T>(
       return;
     }
 
-    setIsLoading(true);
-    try {
-      let result: T[] = [];
-
-      if (queryRef.type === 'trades-query') {
-        if (!queryRef.userId) {
-          console.warn('getUserTrades called without userId');
-          result = [];
-        } else {
-          result = getUserTrades(queryRef.userId) as T[];
-          // Sort by dateTime descending
-          result.sort((a: any, b: any) => {
-            const aTime = a.dateTime ? new Date(a.dateTime).getTime() : 0;
-            const bTime = b.dateTime ? new Date(b.dateTime).getTime() : 0;
-            return bTime - aTime;
-          });
-        }
-      } else       if (queryRef.type === 'notes-query') {
-        result = getUserNotes(queryRef.userId) as T[];
-        // Sort by pinned first, then by date descending
-        result.sort((a: any, b: any) => {
-          if (a.isPinned && !b.isPinned) return -1;
-          if (!a.isPinned && b.isPinned) return 1;
-          const aDate = a.date ? new Date(a.date).getTime() : 0;
-          const bDate = b.date ? new Date(b.date).getTime() : 0;
-          return bDate - aDate;
-        });
-      } else if (queryRef.type === 'notifications-query') {
-        result = getUserNotifications(queryRef.userId) as T[];
-        // Sort by createdAt descending (newest first)
-        result.sort((a: any, b: any) => {
-          const aDate = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-          const bDate = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-          return bDate - aDate;
-        });
-      }
-
-      setData(result);
-      setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err : new Error('Unknown error'));
-      setData([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [queryRef, options?.enabled]);
-
-  // Listen for storage changes
-  useEffect(() => {
-    if (!queryRef) return;
-
-    const handleStorageChange = () => {
+    const fetchData = async () => {
+      setIsLoading(true);
       try {
         let result: T[] = [];
 
         if (queryRef.type === 'trades-query') {
           if (!queryRef.userId) {
+            console.warn('getUserTrades called without userId');
             result = [];
           } else {
-            result = getUserTrades(queryRef.userId) as T[];
-            result.sort((a: any, b: any) => {
-              const aTime = a.dateTime ? new Date(a.dateTime).getTime() : 0;
-              const bTime = b.dateTime ? new Date(b.dateTime).getTime() : 0;
-              return bTime - aTime;
-            });
+            result = await getUserTrades(queryRef.userId) as T[];
           }
         } else if (queryRef.type === 'notes-query') {
-          result = getUserNotes(queryRef.userId) as T[];
-          result.sort((a: any, b: any) => {
-            if (a.isPinned && !b.isPinned) return -1;
-            if (!a.isPinned && b.isPinned) return 1;
-            const aDate = a.date ? new Date(a.date).getTime() : 0;
-            const bDate = b.date ? new Date(b.date).getTime() : 0;
-            return bDate - aDate;
-          });
+          result = await getUserNotes(queryRef.userId) as T[];
         } else if (queryRef.type === 'notifications-query') {
-          result = getUserNotifications(queryRef.userId) as T[];
-          result.sort((a: any, b: any) => {
-            const aDate = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-            const bDate = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-            return bDate - aDate;
-          });
+          result = await getUserNotifications(queryRef.userId) as T[];
         }
 
         setData(result);
+        setError(null);
       } catch (err) {
-        console.error('Error refreshing data:', err);
+        setError(err instanceof Error ? err : new Error('Unknown error'));
+        setData([]);
+      } finally {
+        setIsLoading(false);
       }
     };
 
-    window.addEventListener('storage', handleStorageChange);
-    // Also listen to custom events for same-tab updates
-    window.addEventListener('localStorageUpdate', handleStorageChange);
+    fetchData();
 
-    return () => {
-      window.removeEventListener('storage', handleStorageChange);
-      window.removeEventListener('localStorageUpdate', handleStorageChange);
-    };
-  }, [queryRef]);
+    // Real-time subscription
+    if (queryRef.userId) {
+      const table = queryRef.type === 'trades-query' ? 'trades' :
+        queryRef.type === 'notes-query' ? 'notes' :
+          queryRef.type === 'notifications-query' ? 'notifications' : null;
+
+      if (table) {
+        const subscription = supabase
+          .channel(`${table}-changes-${queryRef.userId}`)
+          .on('postgres_changes', { event: '*', schema: 'public', table, filter: `userId=eq.${queryRef.userId}` }, () => {
+            fetchData();
+          })
+          .subscribe();
+
+        return () => {
+          supabase.removeChannel(subscription);
+        };
+      }
+    }
+  }, [queryRef, options?.enabled]);
 
   return { data, isLoading, error };
 }
 
-// Helper to dispatch localStorage update event
+// Helper to dispatch storage update event (kept for compatibility, though Supabase handles real-time)
 export const dispatchStorageUpdate = () => {
   window.dispatchEvent(new Event('localStorageUpdate'));
 };
+

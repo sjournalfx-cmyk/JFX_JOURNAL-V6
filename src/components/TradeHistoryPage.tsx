@@ -21,9 +21,10 @@ import TradeHistorySkeleton from '@/components/trade-history-skeleton';
 import { Checkbox } from '@/components/ui/checkbox';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
-import { useFirebase } from '@/firebase/provider';
-import { useDoc, useCollection } from '@/hooks/use-firebase-snapshot';
-import { deleteTrade, getUserTradesQuery, getUserProfileDocRef, updateTrade } from '@/lib/firebase/trading-service';
+import { useSupabase } from '@/lib/supabase/provider';
+import { useLocalDoc, useLocalCollection } from '@/hooks/use-local-storage-data';
+import { deleteTrade, getUserTradesQuery, updateTrade } from '@/lib/storage/trading-storage-service';
+import { getUserProfileDocRef } from '@/lib/storage/profile-storage-service';
 // Removed Firestore Timestamp import - now using Date objects
 import { format } from 'date-fns';
 import imageCompression from 'browser-image-compression';
@@ -57,7 +58,8 @@ const InfoRow = ({ label, value }: { label: string, value: React.ReactNode }) =>
 
 function TradeDetailSheet({ trade, currency, onClose, onEdit, onDelete }: { trade: Trade, currency: string, onClose: () => void, onEdit: (trade: Trade) => void, onDelete: (trade: Trade) => void }) {
   const { toast } = useToast();
-  const { user } = useFirebase();
+  const { user: supabaseUser } = useSupabase();
+  const user = supabaseUser ? { uid: supabaseUser.id } : null;
   const [beforeImage, setBeforeImage] = useState<string | null>(null);
   const [afterImage, setAfterImage] = useState<string | null>(null);
   const [isUploadingBefore, setIsUploadingBefore] = useState(false);
@@ -119,7 +121,7 @@ function TradeDetailSheet({ trade, currency, onClose, onEdit, onDelete }: { trad
   const handleDeleteVoiceMemo = async () => {
     if (!user || !trade?.id) return;
     try {
-      await updateTrade(null, trade.id, { voiceMemoUrl: '' });
+      await updateTrade(trade.id, { voiceMemoUrl: '' });
       onClose(); // Refresh the parent component
       toast({ title: "Voice Memo Deleted" });
     } catch {
@@ -148,7 +150,7 @@ function TradeDetailSheet({ trade, currency, onClose, onEdit, onDelete }: { trad
       reader.onloadend = async () => {
         const base64data = reader.result as string;
 
-        await updateTrade(null, trade.id, {
+        await updateTrade(trade.id, {
           [`${type}ScreenshotUrl`]: base64data,
         });
 
@@ -256,7 +258,7 @@ function TradeDetailSheet({ trade, currency, onClose, onEdit, onDelete }: { trad
                   <Button variant="destructive" size="icon" className="h-7 w-7" onClick={async () => {
                     if (!user?.uid) return;
                     try {
-                      await updateTrade(null, trade.id, { beforeScreenshotUrl: null });
+                      await updateTrade(trade.id, { beforeScreenshotUrl: null });
                       toast({ title: 'Screenshot Deleted' });
                     } catch (error) {
                       console.error('Error deleting before screenshot:', error);
@@ -308,7 +310,7 @@ function TradeDetailSheet({ trade, currency, onClose, onEdit, onDelete }: { trad
                   <Button variant="destructive" size="icon" className="h-7 w-7" onClick={async () => {
                     if (!user?.uid) return;
                     try {
-                      await updateTrade(null, trade.id, { afterScreenshotUrl: null });
+                      await updateTrade(trade.id, { afterScreenshotUrl: null });
                       toast({ title: 'Screenshot Deleted' });
                     } catch (error) {
                       console.error('Error deleting after screenshot:', error);
@@ -474,9 +476,9 @@ function TradeDetailSheet({ trade, currency, onClose, onEdit, onDelete }: { trad
 export default function TradeHistoryPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { firestore, user } = useFirebase();
+  const { user: supabaseUser } = useSupabase();
+  const user = supabaseUser ? { uid: supabaseUser.id } : null;
   const isMobile = useIsMobile();
-  const [useMemoFirebase, setUseMemoFirebase] = useState(() => (fn: () => any, deps: any[]) => useMemo(fn, deps));
   const [searchTerm, setSearchTerm] = useState('');
   const [outcomeFilter, setOutcomeFilter] = useState<string>('all');
   const [strategyFilter, setStrategyFilter] = useState<string>('all');
@@ -489,19 +491,17 @@ export default function TradeHistoryPage() {
   const [actionToConfirm, setActionToConfirm] = useState<{ action: 'delete' | 'edit', trades: Trade[] } | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
 
-
-
-  const tradesQuery = useMemoFirebase(() => {
+  const tradesQuery = useMemo(() => {
     if (!user?.uid) return null;
-    return getUserTradesQuery(null, user.uid);
+    return getUserTradesQuery(user.uid);
   }, [user?.uid]);
-  const { data: trades, isLoading: loadingTrades } = useCollection(tradesQuery);
+  const { data: trades, isLoading: loadingTrades } = useLocalCollection(tradesQuery);
 
-  const profileDocRef = useMemoFirebase(() => {
+  const profileDocRef = useMemo(() => {
     if (!user?.uid) return null;
-    return getUserProfileDocRef(null, user.uid);
+    return getUserProfileDocRef(user.uid);
   }, [user?.uid]);
-  const { data: profile, isLoading: loadingProfile } = useDoc<UserProfile>(profileDocRef);
+  const { data: profile, isLoading: loadingProfile } = useLocalDoc<UserProfile>(profileDocRef);
 
   const isLoading = loadingTrades || loadingProfile;
   const currency = profile?.currency || 'USD';
@@ -554,7 +554,7 @@ export default function TradeHistoryPage() {
     setIsProcessing(true);
     try {
       const deletePromises = tradesToDelete.map(tradeId => {
-        return deleteTrade(null, user.uid, tradeId);
+        return deleteTrade(tradeId);
       });
       await Promise.all(deletePromises);
       toast({

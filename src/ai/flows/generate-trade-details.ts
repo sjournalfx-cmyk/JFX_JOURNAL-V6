@@ -11,10 +11,9 @@
  * - `GenerateTradeDetailsOutput`: The output type for the generateTradeDetails function.
  */
 
-import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
-import { checkAndDecrementCredit } from '@/lib/firebase/functions';
-import { getFirebaseServices } from '@/lib/firebase/config';
+import { ai } from '@/ai/genkit';
+import { z } from 'genkit';
+import { checkAndDecrementCredit } from '@/lib/supabase/functions';
 
 const GenerateTradeDetailsInputSchema = z.object({
   currencyPair: z.string().describe('The currency pair for the trade (e.g., EUR/USD).'),
@@ -36,8 +35,8 @@ export async function generateTradeDetails(input: GenerateTradeDetailsInput): Pr
 
 const tradeDetailsPrompt = ai.definePrompt({
   name: 'tradeDetailsPrompt',
-  input: {schema: GenerateTradeDetailsInputSchema},
-  output: {schema: GenerateTradeDetailsOutputSchema},
+  input: { schema: GenerateTradeDetailsInputSchema },
+  output: { schema: GenerateTradeDetailsOutputSchema },
   prompt: `You are an AI assistant that helps Forex traders by pre-populating trade details.
   Given the currency pair and entry time, analyze open web data to determine the likely entry price, exit price, and any relevant notes for the trade.
 
@@ -57,15 +56,14 @@ const generateTradeDetailsFlow = ai.defineFlow(
     outputSchema: GenerateTradeDetailsOutputSchema,
   },
   async ({ userId, ...input }) => {
-    const { db } = getFirebaseServices();
     if (!userId) {
       throw new Error("User not authenticated.");
     }
-    const hasCredit = await checkAndDecrementCredit(db, userId);
+    const hasCredit = await checkAndDecrementCredit(userId, 'generate_trade_details');
     if (!hasCredit) {
       throw new Error("You have reached your daily limit for AI features. Please try again tomorrow.");
     }
-    const {output} = await tradeDetailsPrompt({ userId, ...input });
+    const { output } = await tradeDetailsPrompt({ userId, ...input });
     return output!;
   }
 );

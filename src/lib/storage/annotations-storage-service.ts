@@ -1,57 +1,9 @@
 /**
- * Annotations Storage Service - localStorage implementation
- * Replaces Firebase annotations operations
+ * Annotations Storage Service - Supabase implementation
  */
 
 import { AnnotationData } from '@/lib/types';
-import { storage, generateId } from './local-storage-service';
-
-const STORAGE_KEY = 'jfx_annotations';
-
-const annotationsStorage = {
-  getAll: (userId: string): AnnotationData[] => {
-    const all = storage.get<AnnotationData[]>(STORAGE_KEY, []) || [];
-    return all.filter(a => a.userId === userId);
-  },
-
-  getById: (userId: string, id: string): AnnotationData | null => {
-    const annotations = annotationsStorage.getAll(userId);
-    return annotations.find(a => a.id === id) || null;
-  },
-
-  create: (userId: string, annotationData: Omit<AnnotationData, 'id' | 'userId' | 'createdAt' | 'updatedAt'>): string => {
-    const all = storage.get<AnnotationData[]>(STORAGE_KEY, []) || [];
-    const newAnnotation: AnnotationData = {
-      ...annotationData,
-      id: generateId(),
-      userId,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    all.push(newAnnotation);
-    storage.set(STORAGE_KEY, all);
-    return newAnnotation.id;
-  },
-
-  update: (userId: string, id: string, updates: Partial<AnnotationData>): void => {
-    const all = storage.get<AnnotationData[]>(STORAGE_KEY, []) || [];
-    const index = all.findIndex(a => a.id === id && a.userId === userId);
-    if (index === -1) throw new Error(`Annotation with id ${id} not found`);
-    
-    all[index] = {
-      ...all[index],
-      ...updates,
-      updatedAt: new Date().toISOString(),
-    };
-    storage.set(STORAGE_KEY, all);
-  },
-
-  delete: (userId: string, id: string): void => {
-    const all = storage.get<AnnotationData[]>(STORAGE_KEY, []) || [];
-    const filtered = all.filter(a => !(a.id === id && a.userId === userId));
-    storage.set(STORAGE_KEY, filtered);
-  },
-};
+import { supabase } from '@/lib/supabase/client';
 
 export const getUserAnnotationsQuery = (_firestore: any, userId: string) => {
   return {
@@ -65,7 +17,14 @@ export const saveAnnotation = async (
   userId: string,
   annotationData: Omit<AnnotationData, 'id' | 'userId' | 'createdAt' | 'updatedAt'>
 ): Promise<string> => {
-  return annotationsStorage.create(userId, annotationData);
+  const { data, error } = await supabase
+    .from('annotations')
+    .insert([{ ...annotationData, userId }])
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data.id;
 };
 
 export const updateAnnotation = async (
@@ -74,7 +33,13 @@ export const updateAnnotation = async (
   annotationId: string,
   annotationData: Partial<AnnotationData>
 ): Promise<void> => {
-  annotationsStorage.update(userId, annotationId, annotationData);
+  const { error } = await supabase
+    .from('annotations')
+    .update({ ...annotationData, updatedAt: new Date().toISOString() })
+    .eq('id', annotationId)
+    .eq('userId', userId);
+
+  if (error) throw error;
 };
 
 export const deleteAnnotation = async (
@@ -82,9 +47,29 @@ export const deleteAnnotation = async (
   userId: string,
   annotationId: string
 ): Promise<void> => {
-  annotationsStorage.delete(userId, annotationId);
+  const { error } = await supabase
+    .from('annotations')
+    .delete()
+    .eq('id', annotationId)
+    .eq('userId', userId);
+
+  if (error) throw error;
 };
 
-export const getUserAnnotations = (userId: string): AnnotationData[] => {
-  return annotationsStorage.getAll(userId);
+export const getUserAnnotations = async (userId: string): Promise<AnnotationData[]> => {
+  if (!userId) return [];
+
+  const { data, error } = await supabase
+    .from('annotations')
+    .select('*')
+    .eq('userId', userId)
+    .order('updatedAt', { ascending: false });
+
+  if (error) {
+    console.error('Error fetching annotations:', error);
+    return [];
+  }
+
+  return data as AnnotationData[];
 };
+

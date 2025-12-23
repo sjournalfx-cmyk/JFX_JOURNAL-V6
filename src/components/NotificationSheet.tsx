@@ -8,11 +8,10 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Award, ShieldCheck, Gavel, AlertTriangle, CheckCircle, Lock, Loader2, Bell, Goal, Lightbulb as LightBulbIcon, Eye, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useFirebase } from '@/firebase';
-import { updateNotificationAsRead, markAllNotificationsAsRead, deleteNotification } from '@/lib/firebase/notification-service';
+import { useSupabase } from '@/lib/supabase/provider';
+import { updateNotificationAsRead, markAllNotificationsAsRead, deleteNotification } from '@/lib/storage/notification-storage-service';
 import { AppNotification } from '@/lib/types';
 import { formatDistanceToNow } from 'date-fns';
-import { Timestamp } from 'firebase/firestore';
 import NotificationDetailDialog from './NotificationDetailDialog';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -59,7 +58,7 @@ interface NotificationSheetProps {
 }
 
 export default function NotificationSheet({ isOpen, onClose, notifications }: NotificationSheetProps) {
-  const { firestore, user } = useFirebase();
+  const { user } = useSupabase();
   const { toast } = useToast();
   const [selectedNotification, setSelectedNotification] = useState<AppNotification | null>(null);
   const [swipeState, setSwipeState] = useState<Record<string, { x: number, startX: number }>>({});
@@ -69,29 +68,29 @@ export default function NotificationSheet({ isOpen, onClose, notifications }: No
 
   const handleNotificationClick = async (notification: AppNotification) => {
     setSelectedNotification(notification);
-    if (!notification.read && firestore && user) {
-      await updateNotificationAsRead(firestore, user.uid, notification.id);
+    if (!notification.read && user) {
+      await updateNotificationAsRead(null, user.id, notification.id);
     }
   };
 
   const handleMarkAllAsRead = async () => {
-    if (!firestore || !user) return;
-    await markAllNotificationsAsRead(firestore, user.uid);
+    if (!user) return;
+    await markAllNotificationsAsRead(null, user.id);
   };
 
   const confirmDelete = useCallback(async () => {
-    if (!firestore || !user || !itemToDelete) return;
+    if (!user || !itemToDelete) return;
     setIsDeleting(true);
     try {
-      await deleteNotification(firestore, user.uid, itemToDelete);
+      await deleteNotification(null, user.id, itemToDelete);
       toast({ title: 'Notification deleted' });
       setItemToDelete(null);
     } catch (error) {
       toast({ title: 'Error', description: 'Could not delete notification.', variant: 'destructive' });
     } finally {
-        setIsDeleting(false);
+      setIsDeleting(false);
     }
-  }, [firestore, user, itemToDelete, toast]);
+  }, [user, itemToDelete, toast]);
 
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>, id: string) => {
     if (!isMobile) return;
@@ -117,21 +116,21 @@ export default function NotificationSheet({ isOpen, onClose, notifications }: No
     if (swipeData.x < -100) {
       setItemToDelete(id);
     }
-    
+
     // Reset swipe state to snap back
     setSwipeState(prev => {
-        const newState = { ...prev };
-        delete newState[id];
-        return newState;
+      const newState = { ...prev };
+      delete newState[id];
+      return newState;
     });
   };
-  
+
   const groupedNotifications = useMemo(() => {
     if (!notifications) return {};
     const sortedNotifications = [...notifications].sort((a, b) => {
-        const timeA = a.createdAt?.seconds || 0;
-        const timeB = b.createdAt?.seconds || 0;
-        return timeB - timeA;
+      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return dateB - dateA;
     });
 
     return sortedNotifications.reduce((acc, notif) => {
@@ -151,10 +150,10 @@ export default function NotificationSheet({ isOpen, onClose, notifications }: No
           <SheetHeader className="p-6 sm:p-0 pb-4">
             <div className="flex justify-between items-center">
               <SheetTitle>Notifications</SheetTitle>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={handleMarkAllAsRead} 
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleMarkAllAsRead}
                 className="text-xs h-8 px-3 hover:bg-accent transition-colors"
               >
                 Mark all as read
@@ -177,53 +176,62 @@ export default function NotificationSheet({ isOpen, onClose, notifications }: No
                     <div className="space-y-3">
                       {notifs.map((notification) => {
                         const Icon = iconMap[notification.icon || notification.category || 'Lightbulb'] || LightBulbIcon;
-                         const timeAgo = notification.createdAt?.seconds
-                          ? formatDistanceToNow(new Date(notification.createdAt.seconds * 1000), { addSuffix: true })
-                          : 'just now';
+                        let timeAgo = 'just now';
+                        try {
+                          if (notification.createdAt) {
+                            const date = new Date(notification.createdAt);
+                            if (!isNaN(date.getTime())) {
+                              timeAgo = formatDistanceToNow(date, { addSuffix: true });
+                            }
+                          }
+                        } catch (e) {
+                          // Fallback
+                        }
+
                         const currentSwipe = swipeState[notification.id] || { x: 0 };
                         const opacity = 1 - Math.abs(currentSwipe.x) / 120;
 
                         return (
-                           <div key={notification.id} className="relative overflow-hidden rounded-lg">
-                                <div className="absolute inset-y-0 right-0 flex items-center justify-end bg-destructive" style={{ width: `${-currentSwipe.x}px` }}>
-                                    <Trash2 className="h-5 w-5 text-white mx-4" />
-                                </div>
-                                <div
-                                    onTouchStart={(e) => handleTouchStart(e, notification.id)}
-                                    onTouchMove={(e) => handleTouchMove(e, notification.id)}
-                                    onTouchEnd={() => handleTouchEnd(notification.id)}
-                                    style={{ transform: `translateX(${currentSwipe.x}px)`, opacity: opacity, transition: 'transform 0.3s ease' }}
-                                    className="w-full bg-card"
-                                >
-                                    <Card
-                                        className={cn(
-                                        'shadow-sm hover:shadow-md transition-all duration-300 border w-full rounded-lg cursor-pointer',
-                                        notification.read ? 'bg-card/50 opacity-75' : 'bg-card border-primary/20',
-                                        'hover:border-primary/40 active:scale-[0.98]'
-                                        )}
-                                        onClick={() => handleNotificationClick(notification)}
-                                    >
-                                        <CardContent className="p-3 flex items-start space-x-3">
-                                        {!notification.read && (
-                                            <div className="w-2 h-2 rounded-full bg-primary mt-1.5 flex-shrink-0" />
-                                        )}
-                                        <div className={cn("p-2 rounded-full flex-shrink-0", iconClassMap[notification.category || 'system'], notification.read && "opacity-60")}>
-                                            <Icon className="h-5 w-5" />
-                                        </div>
-                                        <div className="flex-grow min-w-0">
-                                            <p className="font-semibold text-sm text-foreground truncate">{notification.title}</p>
-                                            <p className="text-xs text-muted-foreground truncate">{notification.message}</p>
-                                            <span className="text-xs text-muted-foreground/80 mt-1 block">{timeAgo}</span>
-                                        </div>
-                                        <div className="flex flex-col items-center gap-1 self-center">
-                                            <Button variant="ghost" size="icon" className="h-7 w-7 mt-auto opacity-0 group-hover:opacity-100">
-                                                <Eye className="h-4 w-4" />
-                                            </Button>
-                                        </div>
-                                        </CardContent>
-                                    </Card>
-                                </div>
-                           </div>
+                          <div key={notification.id} className="relative overflow-hidden rounded-lg">
+                            <div className="absolute inset-y-0 right-0 flex items-center justify-end bg-destructive" style={{ width: `${-currentSwipe.x}px` }}>
+                              <Trash2 className="h-5 w-5 text-white mx-4" />
+                            </div>
+                            <div
+                              onTouchStart={(e) => handleTouchStart(e, notification.id)}
+                              onTouchMove={(e) => handleTouchMove(e, notification.id)}
+                              onTouchEnd={() => handleTouchEnd(notification.id)}
+                              style={{ transform: `translateX(${currentSwipe.x}px)`, opacity: opacity, transition: 'transform 0.3s ease' }}
+                              className="w-full bg-card"
+                            >
+                              <Card
+                                className={cn(
+                                  'shadow-sm hover:shadow-md transition-all duration-300 border w-full rounded-lg cursor-pointer',
+                                  notification.read ? 'bg-card/50 opacity-75' : 'bg-card border-primary/20',
+                                  'hover:border-primary/40 active:scale-[0.98]'
+                                )}
+                                onClick={() => handleNotificationClick(notification)}
+                              >
+                                <CardContent className="p-3 flex items-start space-x-3">
+                                  {!notification.read && (
+                                    <div className="w-2 h-2 rounded-full bg-primary mt-1.5 flex-shrink-0" />
+                                  )}
+                                  <div className={cn("p-2 rounded-full flex-shrink-0", iconClassMap[notification.category || 'system'], notification.read && "opacity-60")}>
+                                    <Icon className="h-5 w-5" />
+                                  </div>
+                                  <div className="flex-grow min-w-0">
+                                    <p className="font-semibold text-sm text-foreground truncate">{notification.title}</p>
+                                    <p className="text-xs text-muted-foreground truncate">{notification.message}</p>
+                                    <span className="text-xs text-muted-foreground/80 mt-1 block">{timeAgo}</span>
+                                  </div>
+                                  <div className="flex flex-col items-center gap-1 self-center">
+                                    <Button variant="ghost" size="icon" className="h-7 w-7 mt-auto opacity-0 group-hover:opacity-100">
+                                      <Eye className="h-4 w-4" />
+                                    </Button>
+                                  </div>
+                                </CardContent>
+                              </Card>
+                            </div>
+                          </div>
                         );
                       })}
                     </div>
@@ -243,26 +251,26 @@ export default function NotificationSheet({ isOpen, onClose, notifications }: No
 
       <AlertDialog open={!!itemToDelete} onOpenChange={(open) => !open && setItemToDelete(null)}>
         <AlertDialogContent>
-            <AlertDialogHeader>
-                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                <AlertDialogDescription>This action cannot be undone. This will permanently delete this notification.</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-                <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={confirmDelete} className="bg-destructive hover:bg-destructive/90" disabled={isDeleting}>
-                    {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
-                    Delete
-                </AlertDialogAction>
-            </AlertDialogFooter>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>This action cannot be undone. This will permanently delete this notification.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive hover:bg-destructive/90" disabled={isDeleting}>
+              {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
       {selectedNotification && (
-          <NotificationDetailDialog
-            isOpen={!!selectedNotification}
-            onClose={() => setSelectedNotification(null)}
-            notification={selectedNotification}
-          />
+        <NotificationDetailDialog
+          isOpen={!!selectedNotification}
+          onClose={() => setSelectedNotification(null)}
+          notification={selectedNotification}
+        />
       )}
     </>
   );

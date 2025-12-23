@@ -6,8 +6,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Button } from '@/components/ui/button';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
-import { uploadAvatar } from '@/lib/firebase/storage-service';
-import { useFirebase } from '@/firebase';
+import { uploadAvatar } from '@/lib/storage/media-storage-service';
+import { useSupabase } from '@/lib/supabase/provider';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Upload, Crown, Bot, Shield } from 'lucide-react';
 import imageCompression from 'browser-image-compression';
@@ -54,9 +54,9 @@ export default function AvatarSelectionDialog({ isOpen, onClose, onAvatarSelecte
   const [selectedAvatar, setSelectedAvatar] = useState(currentAvatar);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { user } = useFirebase();
+  const { user } = useSupabase();
   const { toast } = useToast();
-  
+
   // Force userPlan to 'pro' to enable all avatar features
   const userPlan = 'pro';
 
@@ -71,7 +71,7 @@ export default function AvatarSelectionDialog({ isOpen, onClose, onAvatarSelecte
           useWebWorker: true,
         };
         const compressedFile = await imageCompression(file, options);
-        const avatarUrl = await uploadAvatar(user.uid, compressedFile);
+        const avatarUrl = await uploadAvatar(user.id, compressedFile);
         setSelectedAvatar(avatarUrl);
         toast({ title: 'Upload Successful', description: 'Your new avatar is ready.' });
       } catch (error) {
@@ -103,7 +103,7 @@ export default function AvatarSelectionDialog({ isOpen, onClose, onAvatarSelecte
         </DialogHeader>
         <ScrollArea className="max-h-[60vh]">
           <div className="py-4 pr-4 space-y-6">
-            
+
             {/* Free Avatars */}
             <div>
               <h3 className="text-sm font-semibold text-muted-foreground mb-3 flex items-center gap-2">
@@ -170,7 +170,7 @@ export default function AvatarSelectionDialog({ isOpen, onClose, onAvatarSelecte
             {/* Custom Upload */}
             <div>
               <h3 className="text-sm font-semibold text-muted-foreground mb-3 flex items-center gap-2">
-                 Custom Upload
+                Custom Upload
               </h3>
               <div className={cn("flex items-center space-x-4")}>
                 <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center overflow-hidden">

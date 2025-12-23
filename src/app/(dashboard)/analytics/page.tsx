@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { MixerHorizontalIcon } from '@radix-ui/react-icons';
 import AnalyticsSkeleton from '@/components/analytics-skeleton';
-import { timeframes } from '@/lib/firebase/firestore-service';
+import { timeframes } from '@/lib/analytics';
 import { useAnalyticsData } from '@/hooks/use-analytics-data';
 import { useUserStatsStore } from '@/store/user-stats';
 import { useUserDataStore } from '@/store/useUserDataStore';

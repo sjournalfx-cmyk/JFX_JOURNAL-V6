@@ -9,10 +9,9 @@
  * - GenerateMermaidDiagramOutput - The return type for the generateMermaidDiagram function.
  */
 
-import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
-import { checkAndDecrementCredit } from '@/lib/firebase/functions';
-import { getFirebaseServices } from '@/lib/firebase/config';
+import { ai } from '@/ai/genkit';
+import { z } from 'genkit';
+import { checkAndDecrementCredit } from '@/lib/supabase/functions';
 
 const GenerateMermaidDiagramInputSchema = z.object({
   description: z.string().describe('The description of the diagram to generate.'),
@@ -31,8 +30,8 @@ export async function generateMermaidDiagram(input: GenerateMermaidDiagramInput)
 
 const prompt = ai.definePrompt({
   name: 'generateMermaidDiagramPrompt',
-  input: {schema: GenerateMermaidDiagramInputSchema},
-  output: {schema: GenerateMermaidDiagramOutputSchema},
+  input: { schema: GenerateMermaidDiagramInputSchema },
+  output: { schema: GenerateMermaidDiagramOutputSchema },
   prompt: `You are a diagram expert specializing in creating Mermaid syntax diagrams.
 When given a request, respond ONLY with valid, complete Mermaid syntax code.
 Do not include any explanations, markdown code blocks (i.e., do not wrap the code in \`\`\`mermaid ... \`\`\`), or any other text.
@@ -57,15 +56,14 @@ export const generateMermaidDiagramFlow = ai.defineFlow(
     outputSchema: GenerateMermaidDiagramOutputSchema,
   },
   async ({ userId, ...input }) => {
-    const { db } = getFirebaseServices();
     if (!userId) {
       throw new Error("User not authenticated.");
     }
-    const hasCredit = await checkAndDecrementCredit(db, userId);
+    const hasCredit = await checkAndDecrementCredit(userId, 'generate_mermaid_diagram');
     if (!hasCredit) {
       throw new Error("You have reached your daily limit for AI features. Please try again tomorrow.");
     }
-    const {output} = await prompt({ userId, ...input });
+    const { output } = await prompt({ userId, ...input });
     return output!;
   }
 );

@@ -52,7 +52,7 @@ const WinLossBySetupComponent = ({ winLossBySetupData, filteredTrades }: any) =>
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              <p>Switch to {chartType === 'bar' ? 'Line Chart (Cumulative P/L)' : 'Bar Chart (Wins/Losses)'}</p>
+              <p>Switch to {chartType === 'bar' ? 'Line Chart (Cumulative P/L)' : 'Bubble Chart (Performance)'}</p>
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
@@ -148,7 +148,7 @@ export const ANALYTICS_WIDGET_MAP: { [key: string]: AnalyticsWidgetConfig } = {
         </div>
       </CardContent>
     ),
-    defaultLayout: { w: 12, h: 4, x: 0, y: 44, minW: 6, minH: 4, maxH: 4 },
+    defaultLayout: { w: 12, h: 6, x: 0, y: 44, minW: 6, minH: 4 },
   },
   'performance-by-pair': {
     id: 'performance-by-pair',

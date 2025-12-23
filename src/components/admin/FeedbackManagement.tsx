@@ -2,8 +2,8 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { useFirebase } from '@/firebase';
-import { updateFeedback, deleteFeedback } from '@/lib/firebase/admin-service';
+import { useSupabase } from '@/lib/supabase/provider';
+import { updateFeedback, deleteFeedback } from '@/lib/storage/admin-storage-service';
 import { Feedback } from '@/lib/types';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -38,23 +38,21 @@ interface FeedbackManagementProps {
 }
 
 export default function FeedbackManagement({ feedback, isLoading, onStatusChange }: FeedbackManagementProps) {
-  const { firestore } = useFirebase();
   const { toast } = useToast();
   const [filter, setFilter] = useState('all');
   const [isDeleting, setIsDeleting] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<string | null>(null);
-  
+
   const filteredFeedback = useMemo(() => {
     if (!feedback) return [];
-    const sorted = [...feedback].sort((a,b) => b.createdAt.toDate() - a.createdAt.toDate());
+    const sorted = [...feedback].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     if (filter === 'all') return sorted;
     return sorted.filter(item => item.status === filter);
   }, [feedback, filter]);
 
   const handleStatusChange = async (id: string, status: Feedback['status']) => {
-    if (!firestore) return;
     try {
-      await updateFeedback(firestore, id, { status });
+      await updateFeedback(id, { status });
       toast({ title: 'Success', description: 'Feedback status updated.' });
       onStatusChange();
     } catch (error) {
@@ -63,17 +61,17 @@ export default function FeedbackManagement({ feedback, isLoading, onStatusChange
   };
 
   const handleDelete = async () => {
-    if (!firestore || !itemToDelete) return;
+    if (!itemToDelete) return;
     setIsDeleting(true);
     try {
-      await deleteFeedback(firestore, itemToDelete);
+      await deleteFeedback(itemToDelete);
       toast({ title: 'Success', description: 'Feedback item deleted.' });
       onStatusChange();
       setItemToDelete(null);
     } catch (error) {
-       toast({ variant: 'destructive', title: 'Error', description: 'Failed to delete feedback.' });
+      toast({ variant: 'destructive', title: 'Error', description: 'Failed to delete feedback.' });
     } finally {
-        setIsDeleting(false);
+      setIsDeleting(false);
     }
   }
 
@@ -124,14 +122,14 @@ export default function FeedbackManagement({ feedback, isLoading, onStatusChange
                 <TableCell>{item.userEmail}</TableCell>
                 <TableCell><Badge variant="secondary">{item.type}</Badge></TableCell>
                 <TableCell className="max-w-xs">
-                    <p className="font-medium truncate">{item.title}</p>
-                    <p className="text-sm text-muted-foreground truncate">{item.description}</p>
+                  <p className="font-medium truncate">{item.title}</p>
+                  <p className="text-sm text-muted-foreground truncate">{item.description}</p>
                 </TableCell>
-                <TableCell>{formatDistanceToNow(item.createdAt.toDate(), { addSuffix: true })}</TableCell>
+                <TableCell>{formatDistanceToNow(new Date(item.createdAt), { addSuffix: true })}</TableCell>
                 <TableCell>
                   <Badge variant={
                     item.status === 'resolved' ? 'default' :
-                    item.status === 'ignored' ? 'outline' : 'secondary'
+                      item.status === 'ignored' ? 'outline' : 'secondary'
                   }>
                     {item.status}
                   </Badge>

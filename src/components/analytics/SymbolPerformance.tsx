@@ -18,7 +18,7 @@ const SymbolPerformanceCard: React.FC<SymbolPerformanceProps> = ({ title, symbol
   const isPositive = value >= 0;
 
   return (
-    <Card className="h-full flex flex-col">
+    <Card className="h-full flex flex-col min-h-[120px]">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{title}</CardTitle>
         <TooltipProvider>

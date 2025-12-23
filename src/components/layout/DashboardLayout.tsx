@@ -8,12 +8,11 @@ import { ReloadIcon } from '@radix-ui/react-icons';
 import { UserProfile, Trade, AccountEvent, AppNotification } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { InitialSetup } from '@/components/initial-setup';
-import { logout } from '@/lib/firebase/auth-service';
-import { auth } from '@/lib/firebase/config';
-import { addInitialAccountEvent } from '@/lib/firebase/firestore-service';
-import { getUserProfileDocRef, getUserTradesQuery, updateUserProfile } from '@/lib/firebase/trading-service';
-import { getUserNotificationsQuery } from '@/lib/firebase/notification-service';
-import { useFirebase, useDoc, useCollection, useMemoFirebase } from '@/firebase/provider';
+import { useSupabase } from '@/lib/supabase/provider';
+import { supabase } from '@/lib/supabase/client';
+import { useUserDataStore } from '@/store/useUserDataStore';
+import { updateUserProfile } from '@/lib/storage/profile-storage-service';
+import { saveUserProfile } from '@/lib/storage/profile-storage-service';
 import ExpandableSidebar from '@/components/layout/expandable-sidebar';
 import { cn } from '@/lib/utils';
 import { ThemeType } from '@/components/ThemeSelector';
@@ -39,14 +38,16 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { toast } = useToast();
-  const { user, isLoading: userLoading } = useFirebase();
+  const { user: supabaseUser, isLoading: userLoading } = useSupabase();
+  const user = supabaseUser ? { uid: supabaseUser.id, email: supabaseUser.email, displayName: supabaseUser.user_metadata?.full_name || supabaseUser.email, photoURL: supabaseUser.user_metadata?.avatar_url } : null;
+  const { profile, trades, notifications, isLoading: dataLoading } = useUserDataStore();
 
   const [showInitialSetup, setShowInitialSetup] = useState(false);
   const [isSubmittingSetup, setIsSubmittingSetup] = useState(false);
   const [theme, setTheme] = useState<ThemeType>('light');
   const isMobile = useIsMobile();
   const setupJustCompletedRef = useRef(false);
-  
+
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(() => {
     if (typeof window === 'undefined') return true;
     try {
@@ -64,14 +65,9 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
     if (!userLoading && !user) router.push('/auth');
   }, [user, userLoading, router]);
 
-  const profileDocRef = useMemoFirebase(() => user && firestore ? getUserProfileDocRef(firestore, user.uid) : null, [firestore, user]);
-  const { data: profile, isLoading: profileLoading } = useDoc<UserProfile>(profileDocRef);
-
-  const tradesQuery = useMemoFirebase(() => user && firestore ? getUserTradesQuery(firestore, user.uid) : null, [firestore, user]);
-  const { data: trades, isLoading: tradesLoading } = useCollection<Trade>(tradesQuery);
-
-  const notificationsQuery = useMemoFirebase(() => user ? getUserNotificationsQuery(null, user.uid) : null, [user]);
-  const { data: notifications } = useCollection<AppNotification>(notificationsQuery);
+  // Data is now loaded from useUserDataStore (via UserDataProvider)
+  const profileLoading = dataLoading;
+  const tradesLoading = dataLoading;
 
   const unreadCount = useMemo(() => notifications?.filter(n => !n.read).length || 0, [notifications]);
 
@@ -85,7 +81,7 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
       }
       return;
     }
-    
+
     if (profile !== undefined && !profile?.currency) {
       setShowInitialSetup(true);
     } else {
@@ -97,9 +93,9 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
   const { balance, currency, defaultSymbol } = useMemo(() => {
     const totalPnl = trades?.reduce((sum, trade) => sum + (trade.pnl || 0), 0) || 0;
     return {
-        balance: (profile?.accountBalance || 0) + totalPnl,
-        currency: profile?.currency || 'USD',
-        defaultSymbol: profile?.defaultSymbol || '$',
+      balance: (profile?.accountBalance || 0) + totalPnl,
+      currency: profile?.currency || 'USD',
+      defaultSymbol: profile?.defaultSymbol || '$',
     };
   }, [trades, profile]);
 
@@ -107,18 +103,25 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
     if (!user) return;
     setIsSubmittingSetup(true);
     try {
-        await addInitialAccountEvent(null, user.uid, newBalance, newCurrency, newCountry, newFullName);
-        toast({ title: 'Success', description: 'Your account has been set up!' });
-        // Set flag to prevent useEffect from reopening setup dialog
-        setupJustCompletedRef.current = true;
-        setShowInitialSetup(false);
+      await saveUserProfile(user.uid, {
+        accountBalance: newBalance,
+        currency: newCurrency,
+        country: newCountry,
+        name: newFullName,
+      });
+      toast({ title: 'Success', description: 'Your account has been set up!' });
+      // Set flag to prevent useEffect from reopening setup dialog
+      setupJustCompletedRef.current = true;
+      setShowInitialSetup(false);
+      // Trigger a reload to get updated data
+      window.dispatchEvent(new Event('localStorageUpdate'));
     } catch (error) {
-        console.error("Error completing initial setup:", error);
-        toast({ title: 'Error', description: 'Could not set up your account.', variant: 'destructive' });
-        // Reset flag on error so setup can be reopened if needed
-        setupJustCompletedRef.current = false;
+      console.error("Error completing initial setup:", error);
+      toast({ title: 'Error', description: 'Could not set up your account.', variant: 'destructive' });
+      // Reset flag on error so setup can be reopened if needed
+      setupJustCompletedRef.current = false;
     } finally {
-        setIsSubmittingSetup(false);
+      setIsSubmittingSetup(false);
     }
   };
 
@@ -127,15 +130,16 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
     setupJustCompletedRef.current = true;
     setShowInitialSetup(false);
   };
-  
+
   const handleLogout = async () => {
-    if (!auth) {
-      console.error("Firebase Auth is not initialized.");
-      toast({ title: 'Error', description: 'Could not log out. Firebase Auth not initialized.', variant: 'destructive' });
-      return;
+    try {
+      await supabase.auth.signOut();
+      toast({ title: 'Logged Out', description: 'You have been successfully logged out.' });
+      router.push('/auth');
+    } catch (error) {
+      console.error("Error logging out:", error);
+      toast({ title: 'Error', description: 'Could not log out.', variant: 'destructive' });
     }
-    await logout(auth);
-    toast({ title: 'Logged Out', description: 'You have been successfully logged out.' });
   };
 
   const applyTheme = (newTheme: ThemeType) => {
@@ -168,7 +172,7 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
     applyTheme(newTheme);
 
     try {
-      await updateUserProfile(null, user.uid, {
+      await updateUserProfile(user.uid, {
         preferences: {
           ...(profile?.preferences ?? {
             tradeAlerts: false,
@@ -179,7 +183,7 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
           theme: newTheme,
         },
       });
-      
+
       // Reload page on theme change except for charts page
       if (!pathname.includes('/charts')) {
         router.refresh();
@@ -198,16 +202,16 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
     const pageKey = pathname.substring(1).split('/')[0] || 'dashboard';
     const tutorial = tutorials[pageKey];
     if (tutorial) {
-        setActiveTutorial(tutorial);
+      setActiveTutorial(tutorial);
     } else {
-        toast({ title: "No tutorial available for this page.", variant: "default" });
+      toast({ title: "No tutorial available for this page.", variant: "default" });
     }
   };
-  
+
   const handleTutorialComplete = (tutorialId: string) => {
     const completedTutorials = JSON.parse(localStorage.getItem('completedTutorials') || '[]');
     if (!completedTutorials.includes(tutorialId)) {
-        localStorage.setItem('completedTutorials', JSON.stringify([...completedTutorials, tutorialId]));
+      localStorage.setItem('completedTutorials', JSON.stringify([...completedTutorials, tutorialId]));
     }
   };
 
@@ -216,7 +220,7 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
   }
 
   if (!user) return null;
-  
+
   return (
     <div className={cn('flex min-h-screen bg-background text-foreground', showInitialSetup && 'overflow-hidden')}>
       {showInitialSetup &&
@@ -235,17 +239,17 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
       )}
       <div className={cn('flex-1 flex flex-col transition-all duration-300 ease-out', !isMobile && (isSidebarExpanded ? 'lg:ml-64' : 'lg:ml-20'))}>
         <Header
-            user={user}
-            profile={profile}
-            pathname={pathname}
-            theme={theme}
-            onThemeChange={handleThemeChange}
-            balance={balance}
-            currency={currency}
-            unreadNotifications={unreadCount}
-            onShowTutorial={handleShowTutorial}
-            notifications={notifications || []}
-            handleLogout={handleLogout}
+          user={user}
+          profile={profile}
+          pathname={pathname}
+          theme={theme}
+          onThemeChange={handleThemeChange}
+          balance={balance}
+          currency={currency}
+          unreadNotifications={unreadCount}
+          onShowTutorial={handleShowTutorial}
+          notifications={notifications || []}
+          handleLogout={handleLogout}
         />
         <main key={pathname} className={cn('flex-1 p-4 sm:p-6 lg:p-10 animate-fade-in', showInitialSetup && 'blur-sm', 'pb-24 sm:pb-6')}>
           {children}

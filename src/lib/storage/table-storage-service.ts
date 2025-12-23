@@ -1,19 +1,25 @@
 /**
- * Table Storage Service - localStorage implementation
- * Replaces Firebase table-service.ts
+ * Table Storage Service - Supabase implementation
  */
 
 import { TableData } from '@/lib/types';
-import { tablesStorage } from './local-storage-service';
+import { supabase } from '@/lib/supabase/client';
 
 export const getTables = async (_firestore: any, userId: string): Promise<TableData[]> => {
-  return tablesStorage.getAll()
-    .filter((table: TableData) => table.userId === userId)
-    .sort((a: TableData, b: TableData) => {
-      const aTime = new Date(a.updatedAt || a.createdAt || 0).getTime();
-      const bTime = new Date(b.updatedAt || b.createdAt || 0).getTime();
-      return bTime - aTime; // Descending order
-    });
+  if (!userId) return [];
+
+  const { data, error } = await supabase
+    .from('tables')
+    .select('*')
+    .eq('userId', userId)
+    .order('updatedAt', { ascending: false });
+
+  if (error) {
+    console.error('Error fetching tables:', error);
+    return [];
+  }
+
+  return data as TableData[];
 };
 
 export const createTable = async (
@@ -21,10 +27,14 @@ export const createTable = async (
   userId: string,
   tableData: Omit<TableData, 'id' | 'createdAt' | 'updatedAt' | 'userId'>
 ): Promise<string> => {
-  return tablesStorage.create({
-    ...tableData,
-    userId,
-  });
+  const { data, error } = await supabase
+    .from('tables')
+    .insert([{ ...tableData, userId }])
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data.id;
 };
 
 export const updateTable = async (
@@ -33,7 +43,12 @@ export const updateTable = async (
   tableId: string,
   tableData: Partial<TableData>
 ): Promise<void> => {
-  tablesStorage.update(tableId, tableData);
+  const { error } = await supabase
+    .from('tables')
+    .update({ ...tableData, updatedAt: new Date().toISOString() })
+    .eq('id', tableId);
+
+  if (error) throw error;
 };
 
 export const deleteTable = async (
@@ -41,5 +56,11 @@ export const deleteTable = async (
   userId: string,
   tableId: string
 ): Promise<void> => {
-  tablesStorage.delete(tableId);
+  const { error } = await supabase
+    .from('tables')
+    .delete()
+    .eq('id', tableId);
+
+  if (error) throw error;
 };
+

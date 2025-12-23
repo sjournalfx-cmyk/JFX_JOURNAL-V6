@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { LineChart, Line, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts';
+import { LineChart, Line, Tooltip, ResponsiveContainer, CartesianGrid, Legend, Label } from 'recharts';
 import { Trade } from '@/lib/types';
 import { format, parseISO } from 'date-fns';
 import { generateColorFromString, formatCurrency } from '@/lib/trading-utils';
@@ -62,26 +62,37 @@ const WinLossBySetupLineChart: React.FC<WinLossBySetupLineChartProps> = ({ filte
   }
 
   return (
-    <ResponsiveContainer width="100%" height={300}>
-      <LineChart data={data} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
-        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-        <CustomXAxis dataKey="date" />
-        <CustomYAxis tickFormatter={(value) => formatCurrency(value, currency, 0)} />
-        <Tooltip content={<ChartTooltip currency={currency} />} />
-        <Legend iconType="circle" iconSize={8} />
-        {strategies.map((strategy) => (
-          <Line
-            key={strategy}
-            type="monotone"
-            dataKey={strategy}
-            stroke={generateColorFromString(strategy)}
-            strokeWidth={2}
-            dot={false}
-            activeDot={{ r: 6 }}
-          />
-        ))}
-      </LineChart>
-    </ResponsiveContainer>
+    <div className="w-full h-full flex flex-col">
+      <div className="flex-1 min-h-0">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={data} margin={{ top: 5, right: 20, left: 10, bottom: 20 }}>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+            <CustomXAxis dataKey="date">
+              <Label value="Date" offset={0} position="insideBottom" style={{ fill: 'hsl(var(--muted-foreground))', fontSize: '12px' }} />
+            </CustomXAxis>
+            <CustomYAxis tickFormatter={(value) => formatCurrency(value, currency, 0)}>
+              <Label value="Cumulative PnL" angle={-90} position="insideLeft" style={{ fill: 'hsl(var(--muted-foreground))', fontSize: '12px' }} />
+            </CustomYAxis>
+            <Tooltip content={<ChartTooltip currency={currency} />} />
+            <Legend iconType="circle" iconSize={8} wrapperStyle={{ paddingBottom: '10px' }} />
+            {strategies.map((strategy) => (
+              <Line
+                key={strategy}
+                type="monotone"
+                dataKey={strategy}
+                stroke={generateColorFromString(strategy)}
+                strokeWidth={2}
+                dot={false}
+                activeDot={{ r: 6 }}
+              />
+            ))}
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+      <div className="text-center text-xs text-muted-foreground mt-2">
+        Track the cumulative performance of your trading setups over time.
+      </div>
+    </div>
   );
 };
 

@@ -5,21 +5,21 @@ import React, { useMemo, useEffect, useState, useRef, Suspense } from 'react';
 import Header from '@/components/layout/header';
 import { useRouter, usePathname } from 'next/navigation';
 import { ThemeType } from '@/lib/types';
-import { updateUserProfile } from '@/lib/firebase/firestore-service';
+import { updateUserProfile } from '@/lib/storage/profile-storage-service';
 import TutorialModal from '@/components/TutorialModal';
 import { tutorials, Tutorial } from '@/lib/tutorials';
 import Dock from '@/components/layout/Dock';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { UserDataProvider, useUserDataStore } from '@/store/UserDataProvider';
 import { useToast } from '@/hooks/use-toast';
-import { useFirebase } from '@/firebase';
+import { useSupabase } from '@/lib/supabase/provider';
 import { cn } from '@/lib/utils';
 import ExpandableSidebar from '@/components/layout/expandable-sidebar';
 import Spinner from '@/components/ui/spinner';
-import { logout } from '@/lib/firebase/auth-service';
+import { logout } from '@/lib/supabase/auth-service';
 import ChartGrid from '@/components/ChartGrid'; // Re-import ChartGrid
 import { InitialSetup } from '@/components/initial-setup';
-import { addInitialAccountEvent } from '@/lib/firebase/firestore-service';
+import { addInitialAccountEvent } from '@/lib/storage/account-events-storage-service';
 
 // --- Import all page components ---
 import DashboardPage from './page';
@@ -90,7 +90,7 @@ function DashboardLayoutContent({ children }: DashboardLayoutProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { toast } = useToast();
-  const { user, isLoading: userLoading } = useFirebase();
+  const { user, isLoading: userLoading } = useSupabase();
 
   const [currentView, setCurrentView] = useState<View>(() => getInitialView(pathname));
   const [hasVisitedCharts, setHasVisitedCharts] = useState(false);
@@ -233,7 +233,7 @@ function DashboardLayoutContent({ children }: DashboardLayoutProps) {
     setTheme(newTheme);
     applyTheme(newTheme);
     try {
-      await updateUserProfile(null, user.uid, {
+      await updateUserProfile(user.id, {
         preferences: {
           ...(profile.preferences || {}),
           theme: newTheme,
@@ -268,7 +268,7 @@ function DashboardLayoutContent({ children }: DashboardLayoutProps) {
     if (!user) return;
     setIsSubmittingSetup(true);
     try {
-      await addInitialAccountEvent(null, user.uid, newBalance, newCurrency, newCountry, newFullName);
+      await addInitialAccountEvent(user.id, newBalance, newCurrency, newCountry, newFullName);
       toast({ title: 'Success', description: 'Your account has been set up!' });
       // Set flag to prevent useEffect from reopening setup dialog
       setupJustCompletedRef.current = true;
@@ -343,7 +343,7 @@ function DashboardLayoutContent({ children }: DashboardLayoutProps) {
             onThemeChange={handleThemeChange} balance={balance} currency={currency}
             unreadNotifications={unreadCount} onShowTutorial={handleShowTutorial}
             notifications={notifications || []}
-            handleLogout={() => logout(useFirebase().auth)}
+            handleLogout={() => logout()}
             hidePageTitle={isChartsEditorOpen}
           />
         )}

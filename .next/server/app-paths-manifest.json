@@ -1,13 +1,5 @@
 {
-  "/(dashboard)/analytics/page": "app/(dashboard)/analytics/page.js",
-  "/(dashboard)/annotate/page": "app/(dashboard)/annotate/page.js",
-  "/(dashboard)/calculators/page": "app/(dashboard)/calculators/page.js",
-  "/(dashboard)/discipline/page": "app/(dashboard)/discipline/page.js",
-  "/(dashboard)/ea-connect/page": "app/(dashboard)/ea-connect/page.js",
-  "/(dashboard)/goals-targets/page": "app/(dashboard)/goals-targets/page.js",
-  "/(dashboard)/notes/page": "app/(dashboard)/notes/page.js",
+  "/(dashboard)/log-trade/page": "app/(dashboard)/log-trade/page.js",
   "/(dashboard)/page": "app/(dashboard)/page.js",
-  "/(dashboard)/tables-diagrams/page": "app/(dashboard)/tables-diagrams/page.js",
-  "/(dashboard)/trade-history/page": "app/(dashboard)/trade-history/page.js",
-  "/api/ea-webhook/route": "app/api/ea-webhook/route.js"
+  "/(dashboard)/trade-history/page": "app/(dashboard)/trade-history/page.js"
 }

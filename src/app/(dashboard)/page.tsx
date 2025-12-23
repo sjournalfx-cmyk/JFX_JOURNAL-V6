@@ -21,8 +21,10 @@ import {
   QuestionMarkCircledIcon
 } from '@radix-ui/react-icons';
 import { Lightbulb as LightBulbIcon } from 'lucide-react';
-import { useFirebase, useDoc, useCollection, useMemoFirebase } from '@/firebase/provider';
-import { getUserTradesQuery, getUserProfileDocRef } from '@/lib/firebase/firestore-service';
+import { useSupabase } from '@/lib/supabase/provider';
+import { useLocalDoc, useLocalCollection } from '@/hooks/use-local-storage-data';
+import { getUserTradesQuery } from '@/lib/storage/trading-storage-service';
+import { getUserProfileDocRef } from '@/lib/storage/profile-storage-service';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import NewsWidget from '@/components/NewsWidget';
 import { ThemeType } from '@/components/ThemeSelector';
@@ -117,24 +119,25 @@ const dailyInsights = [
 
 
 export default function Home() {
-  const { user, isLoading: userLoading } = useFirebase();
+  const { user: supabaseUser, isLoading: userLoading } = useSupabase();
+  const user = supabaseUser ? { uid: supabaseUser.id } : null;
   const [theme, setTheme] = useState<ThemeType>('light');
   const { trades, metrics, setTrades, calculateMetrics } = useUserStatsStore();
   const [openAccordion, setOpenAccordion] = useState<string>('item-1');
   const tourRef = useRef<TourHandle>(null);
 
 
-  const tradesQuery = useMemoFirebase(() => {
+  const tradesQuery = useMemo(() => {
     if (!user?.uid) return null;
-    return getUserTradesQuery(null, user.uid);
+    return getUserTradesQuery(user.uid);
   }, [user?.uid]);
-  const { data: firebaseTrades, isLoading: loadingTrades } = useCollection<Trade>(tradesQuery);
+  const { data: firebaseTrades, isLoading: loadingTrades } = useLocalCollection<Trade>(tradesQuery);
 
-  const profileDocRef = useMemoFirebase(() => {
+  const profileDocRef = useMemo(() => {
     if (!user?.uid) return null;
-    return getUserProfileDocRef(null, user.uid);
+    return getUserProfileDocRef(user.uid);
   }, [user?.uid]);
-  const { data: profile, isLoading: loadingProfile } = useDoc<UserProfile>(profileDocRef);
+  const { data: profile, isLoading: loadingProfile } = useLocalDoc<UserProfile>(profileDocRef);
 
   useEffect(() => {
     if (firebaseTrades) {
@@ -146,7 +149,7 @@ export default function Home() {
   useEffect(() => {
     const savedState = localStorage.getItem('keyMetricsAccordionState');
     if (savedState) {
-        setOpenAccordion(savedState);
+      setOpenAccordion(savedState);
     }
   }, []);
 
@@ -170,7 +173,7 @@ export default function Home() {
 
   const keyMetrics = useMemo(() => {
     if (!metrics) {
-      return Array(14).fill({}).map((_, i) => ({ title: `Metric ${i+1}`, value: 'N/A', icon: <BarChartIcon /> }));
+      return Array(14).fill({}).map((_, i) => ({ title: `Metric ${i + 1}`, value: 'N/A', icon: <BarChartIcon /> }));
     }
 
     const initialBalance = profile?.accountBalance || 10000;
@@ -220,8 +223,8 @@ export default function Home() {
       {isLoading ? <ReloadIcon className="mx-auto my-12 h-10 w-10 animate-spin text-primary" /> : (
         <div className="space-y-6 md:space-y-10">
           <div className="flex justify-between items-center">
-             <div>
-             </div>
+            <div>
+            </div>
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -251,31 +254,31 @@ export default function Home() {
               </p>
             </div>
           </Card>
-          
+
           {keyInsights.length > 0 && (
             <Accordion type="single" collapsible className="w-full" defaultValue="item-1">
               <AccordionItem value="item-1" className="border-none">
                 <Card className="border-amber-500/20 bg-amber-50/50 dark:bg-amber-950/20">
-                    <AccordionTrigger className="w-full p-4 md:p-6 hover:no-underline">
-                        <div className="flex items-center space-x-4">
-                            <div className="bg-amber-500 text-white p-3 rounded-xl shadow-lg flex-shrink-0">
-                            <TriangleUpIcon className="h-5 w-5 md:h-6 md:w-6" />
-                            </div>
-                            <div className="flex-1 text-left">
-                            <h3 className="font-bold text-amber-600 dark:text-amber-400 text-lg md:text-xl">Key Insights & Warnings</h3>
-                            <p className="text-muted-foreground text-sm">Personalized analysis based on your trading data</p>
-                            </div>
-                        </div>
-                    </AccordionTrigger>
-                    <AccordionContent className="p-4 md:p-6 pt-0">
-                        <div className="space-y-4">
-                            {keyInsights.map((insight, index) => (
-                            <Card key={index} className="p-4 bg-background">
-                                <p className="text-foreground/90 leading-relaxed">{insight}</p>
-                            </Card>
-                            ))}
-                        </div>
-                    </AccordionContent>
+                  <AccordionTrigger className="w-full p-4 md:p-6 hover:no-underline">
+                    <div className="flex items-center space-x-4">
+                      <div className="bg-amber-500 text-white p-3 rounded-xl shadow-lg flex-shrink-0">
+                        <TriangleUpIcon className="h-5 w-5 md:h-6 md:w-6" />
+                      </div>
+                      <div className="flex-1 text-left">
+                        <h3 className="font-bold text-amber-600 dark:text-amber-400 text-lg md:text-xl">Key Insights & Warnings</h3>
+                        <p className="text-muted-foreground text-sm">Personalized analysis based on your trading data</p>
+                      </div>
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent className="p-4 md:p-6 pt-0">
+                    <div className="space-y-4">
+                      {keyInsights.map((insight, index) => (
+                        <Card key={index} className="p-4 bg-background">
+                          <p className="text-foreground/90 leading-relaxed">{insight}</p>
+                        </Card>
+                      ))}
+                    </div>
+                  </AccordionContent>
                 </Card>
               </AccordionItem>
             </Accordion>
@@ -317,49 +320,49 @@ export default function Home() {
           <section>
             {/* Mobile View with Accordion */}
             <div className="md:hidden">
-                 <Accordion type="single" collapsible value={openAccordion} onValueChange={handleAccordionChange}>
-                    <AccordionItem value="item-1" className="border-b-0">
-                        <AccordionTrigger className="hover:no-underline text-3xl font-bold text-foreground py-4">
-                            Key Metrics
-                        </AccordionTrigger>
-                        <AccordionContent>
-                            <div className="grid grid-cols-1 gap-6">
-                                {keyMetrics.map((metric) => (
-                                    <StatCard
-                                        key={metric.title}
-                                        title={metric.title}
-                                        value={metric.value}
-                                        icon={metric.icon}
-                                        subtext={metric.subtext}
-                                        valueColor={metric.valueColor}
-                                    />
-                                ))}
-                            </div>
-                        </AccordionContent>
-                    </AccordionItem>
-                </Accordion>
+              <Accordion type="single" collapsible value={openAccordion} onValueChange={handleAccordionChange}>
+                <AccordionItem value="item-1" className="border-b-0">
+                  <AccordionTrigger className="hover:no-underline text-3xl font-bold text-foreground py-4">
+                    Key Metrics
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <div className="grid grid-cols-1 gap-6">
+                      {keyMetrics.map((metric) => (
+                        <StatCard
+                          key={metric.title}
+                          title={metric.title}
+                          value={metric.value}
+                          icon={metric.icon}
+                          subtext={metric.subtext}
+                          valueColor={metric.valueColor}
+                        />
+                      ))}
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
             </div>
 
             {/* Desktop View */}
             <div className="hidden md:block">
-                <h3 className="text-2xl sm:text-3xl font-bold mb-6 sm:mb-8 text-foreground">
-                    Key Metrics
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-                    {keyMetrics.map((metric) => (
-                        <StatCard
-                            key={metric.title}
-                            title={metric.title}
-                            value={metric.value}
-                            icon={metric.icon}
-                            subtext={metric.subtext}
-                            valueColor={metric.valueColor}
-                        />
-                    ))}
-                </div>
+              <h3 className="text-2xl sm:text-3xl font-bold mb-6 sm:mb-8 text-foreground">
+                Key Metrics
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+                {keyMetrics.map((metric) => (
+                  <StatCard
+                    key={metric.title}
+                    title={metric.title}
+                    value={metric.value}
+                    icon={metric.icon}
+                    subtext={metric.subtext}
+                    valueColor={metric.valueColor}
+                  />
+                ))}
+              </div>
             </div>
           </section>
-          
+
           <div className="hidden md:block">
             <section className="mb-12">
               <h3 className="text-2xl font-semibold mb-6 text-foreground">

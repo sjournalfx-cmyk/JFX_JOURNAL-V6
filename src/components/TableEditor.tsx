@@ -6,38 +6,39 @@ import { ArrowLeft, Plus, Palette, Trash2, Pilcrow, Ruler, Save, FolderOpen, Fil
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerClose } from './ui/drawer';
 import { cn } from '@/lib/utils';
 import { Slider } from './ui/slider';
-import { useFirebase } from '@/firebase';
+import { useSupabase } from '@/lib/supabase/provider';
 import { useToast } from '@/hooks/use-toast';
-import { createTable, updateTable, getTables, deleteTable } from '@/lib/firebase/table-service';
+import { createTable, updateTable, getTables, deleteTable } from '@/lib/storage/table-storage-service';
 import { TableData } from '@/lib/types'; // Import TableData from lib/types
 import { formatDistanceToNow } from 'date-fns';
 import { Input } from './ui/input';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from './ui/alert-dialog';
 
 const COLORS = [
-  { value: 'none', color: '#FFFFFF', border: true }, // Clear color
-  { value: 'red', color: '#f87171' },
-  { value: 'green', color: '#4ade80' },
-  { value: 'blue', color: '#60a5fa' },
-  { value: 'yellow', color: '#facc15' },
-  { value: 'purple', color: '#a78bfa' },
-  { value: 'gray', color: '#9ca3af' },
-  { value: 'black', color: '#4b5563' }, // Using a dark gray for "black" to avoid pure black
+    { value: 'none', color: '#FFFFFF', border: true }, // Clear color
+    { value: 'red', color: '#f87171' },
+    { value: 'green', color: '#4ade80' },
+    { value: 'blue', color: '#60a5fa' },
+    { value: 'yellow', color: '#facc15' },
+    { value: 'purple', color: '#a78bfa' },
+    { value: 'gray', color: '#9ca3af' },
+    { value: 'black', color: '#4b5563' }, // Using a dark gray for "black" to avoid pure black
 ];
 
 const TableEditor = () => {
-    const { firestore, user } = useFirebase();
+    const { user: supabaseUser } = useSupabase();
+    const user = supabaseUser ? { uid: supabaseUser.id } : null;
     const { toast } = useToast();
     const [activeTableId, setActiveTableId] = useState<string | null>(null);
     const [tableName, setTableName] = useState('Untitled Table');
-    const [columns, setColumns] = useState([ { id: 'A', label: 'A' }, { id: 'B', label: 'B' }, { id: 'C', label: 'C' } ]);
-    const [rows, setRows] = useState<{ id: number; cells: { [key: string]: string; } }[]>([ { id: 1, cells: { A: 'Task 1', B: 'In Progress', C: 'John D.' } }, { id: 2, cells: { A: 'Task 2', B: 'Completed', C: 'Jane S.' } }, { id: 3, cells: { A: '', B: '', C: '' } } ]);
+    const [columns, setColumns] = useState([{ id: 'A', label: 'A' }, { id: 'B', label: 'B' }, { id: 'C', label: 'C' }]);
+    const [rows, setRows] = useState<{ id: number; cells: { [key: string]: string; } }[]>([{ id: 1, cells: { A: 'Task 1', B: 'In Progress', C: 'John D.' } }, { id: 2, cells: { A: 'Task 2', B: 'Completed', C: 'Jane S.' } }, { id: 3, cells: { A: '', B: '', C: '' } }]);
     const [columnWidths, setColumnWidths] = useState<Record<string, number>>({ A: 150, B: 150, C: 150 });
     const [cellColors, setCellColors] = useState<Record<string, string>>({});
     const [selected, setSelected] = useState<{ type: 'col' | 'row' | 'cell' | null, id: string | null }>({ type: null, id: null });
     const [showColorPalette, setShowColorPalette] = useState(false);
     const [showResizeSlider, setShowResizeSlider] = useState(false);
-    
+
     const [nextRowId, setNextRowId] = useState(4);
     const [nextColId, setNextColId] = useState(68); // ASCII for 'D'
 
@@ -54,10 +55,10 @@ const TableEditor = () => {
     const scrollbarThumbRef = useRef<HTMLDivElement>(null);
 
     const loadTables = useCallback(async () => {
-        if (!user || !firestore) return;
-        const tables = await getTables(firestore, user.uid);
+        if (!user) return;
+        const tables = await getTables(null, user.uid);
         setSavedTables(tables);
-    }, [user, firestore]);
+    }, [user]);
 
     useEffect(() => {
         loadTables();
@@ -66,8 +67,8 @@ const TableEditor = () => {
     const handleNewTable = () => {
         setActiveTableId(null);
         setTableName('Untitled Table');
-        setColumns([ { id: 'A', label: 'A' }, { id: 'B', label: 'B' }, { id: 'C', label: 'C' } ]);
-        setRows([ { id: 1, cells: { 'A': '', 'B': '', 'C': '' } }, { id: 2, cells: { 'A': '', 'B': '', 'C': '' } }, { id: 3, cells: { 'A': '', 'B': '', 'C': '' } } ]);
+        setColumns([{ id: 'A', label: 'A' }, { id: 'B', label: 'B' }, { id: 'C', label: 'C' }]);
+        setRows([{ id: 1, cells: { 'A': '', 'B': '', 'C': '' } }, { id: 2, cells: { 'A': '', 'B': '', 'C': '' } }, { id: 3, cells: { 'A': '', 'B': '', 'C': '' } }]);
         setColumnWidths({ A: 150, B: 150, C: 150 });
         setCellColors({});
         setNextRowId(4);
@@ -77,7 +78,7 @@ const TableEditor = () => {
     };
 
     const handleSaveTable = async () => {
-        if (!user || !firestore) return;
+        if (!user) return;
         setIsSaving(true);
         const tableData: Omit<TableData, 'id' | 'createdAt' | 'updatedAt' | 'userId'> = { // Explicitly define type here
             name: tableName,
@@ -91,10 +92,10 @@ const TableEditor = () => {
 
         try {
             if (activeTableId) {
-                await updateTable(firestore, user.uid, activeTableId, tableData);
+                await updateTable(null, user.uid, activeTableId, tableData);
                 toast({ title: 'Table Saved!', description: `"${tableName}" has been updated.` });
             } else {
-                const newId = await createTable(firestore, user.uid, tableData);
+                const newId = await createTable(null, user.uid, tableData);
                 setActiveTableId(newId);
                 toast({ title: 'Table Saved!', description: `A new table "${tableName}" has been saved.` });
             }
@@ -105,7 +106,7 @@ const TableEditor = () => {
             setIsSaving(false);
         }
     };
-    
+
     const handleLoadTable = (table: TableData) => {
         setActiveTableId(table.id);
         setTableName(table.name);
@@ -116,14 +117,14 @@ const TableEditor = () => {
         setNextRowId(table.nextRowId);
         setNextColId(table.nextColId);
         setIsLoadDrawerOpen(false);
-        toast({ title: 'Table Loaded', description: `Now viewing "${table.name}".`});
+        toast({ title: 'Table Loaded', description: `Now viewing "${table.name}".` });
     };
 
     const handleDeleteTable = async () => {
-        if (!tableToDelete || !user || !firestore) return;
+        if (!tableToDelete || !user) return;
         setIsDeleting(true);
         try {
-            await deleteTable(firestore, user.uid, tableToDelete.id);
+            await deleteTable(null, user.uid, tableToDelete.id);
             if (activeTableId === tableToDelete.id) {
                 handleNewTable();
             }
@@ -138,9 +139,9 @@ const TableEditor = () => {
     };
 
     const handleRenameTable = async () => {
-        if (!editingTable || !newTableName.trim() || !user || !firestore) return;
+        if (!editingTable || !newTableName.trim() || !user) return;
         try {
-            await updateTable(firestore, user.uid, editingTable.id, { name: newTableName.trim() });
+            await updateTable(null, user.uid, editingTable.id, { name: newTableName.trim() });
             loadTables();
             setEditingTable(null);
             toast({ title: 'Table Renamed' });
@@ -157,7 +158,7 @@ const TableEditor = () => {
         if (container && scrollbar && thumb) {
             const { scrollWidth, clientWidth, scrollLeft } = container;
             const scrollbarWidth = scrollbar.clientWidth;
-            
+
             if (scrollWidth > clientWidth) {
                 scrollbar.style.display = 'block';
                 const thumbWidth = Math.max(20, (clientWidth / scrollWidth) * scrollbarWidth);
@@ -214,7 +215,7 @@ const TableEditor = () => {
 
     const applyColor = (colorValue: string) => {
         if (!selected.id) return;
-    
+
         const newColors = { ...cellColors };
         const colorToApply = colorValue === 'none' ? undefined : colorValue;
 
@@ -233,7 +234,7 @@ const TableEditor = () => {
                 else delete newColors[cellKey];
             });
         }
-    
+
         setCellColors(newColors);
         setShowColorPalette(false);
     };
@@ -262,7 +263,7 @@ const TableEditor = () => {
         }
         selectItem(null, null);
     };
-    
+
     return (
         <div className="relative flex h-full flex-col bg-background md:mx-auto md:max-w-full">
             {/* Toolbar */}
@@ -340,7 +341,7 @@ const TableEditor = () => {
                                             />
                                         </td>
                                     ))}
-                                    <td className="border-b border-slate-300 dark:border-slate-700"></td>
+                                    <td className="border-b border-r border-slate-300 dark:border-slate-700"></td>
                                 </tr>
                             ))}
                             <tr>
@@ -355,8 +356,8 @@ const TableEditor = () => {
                         </tbody>
                     </table>
                 </div>
-                 {/* Custom Horizontal Scrollbar */}
-                 <div ref={scrollbarRef} className="h-4 px-4 pb-4 md:hidden">
+                {/* Custom Horizontal Scrollbar */}
+                <div ref={scrollbarRef} className="h-4 px-4 pb-4 md:hidden">
                     <div ref={scrollbarThumbRef} className="h-2 bg-slate-300 dark:bg-slate-700 rounded-full" />
                 </div>
             </main>
@@ -380,7 +381,7 @@ const TableEditor = () => {
                             )}
                         </div>
                     </div>
-                     {showResizeSlider && selected.type === 'col' && selected.id && (
+                    {showResizeSlider && selected.type === 'col' && selected.id && (
                         <div className="mt-4 animate-fade-in">
                             <Slider
                                 defaultValue={[columnWidths[selected.id]]}
@@ -422,24 +423,24 @@ const TableEditor = () => {
                         {savedTables.map(table => (
                             <div key={table.id} className="group flex items-center justify-between rounded-lg p-3 hover:bg-muted">
                                 <div className="flex-1 cursor-pointer" onClick={() => handleLoadTable(table)}>
-                                {editingTable?.id === table.id ? (
-                                    <div className="flex items-center gap-2">
-                                        <Input
-                                            value={newTableName}
-                                            onChange={(e) => setNewTableName(e.target.value)}
-                                            onClick={(e) => e.stopPropagation()}
-                                            autoFocus
-                                        />
-                                        <Button size="sm" onClick={(e) => { e.stopPropagation(); handleRenameTable(); }}>Save</Button>
-                                    </div>
-                                ) : (
-                                    <>
-                                        <p className="font-semibold">{table.name}</p>
-                                        <p className="text-sm text-muted-foreground">
-                                            Last updated {table.updatedAt ? formatDistanceToNow(new Date(table.updatedAt instanceof Date ? table.updatedAt : table.updatedAt.toDate()), { addSuffix: true }) : 'a while ago'}
-                                        </p>
-                                    </>
-                                )}
+                                    {editingTable?.id === table.id ? (
+                                        <div className="flex items-center gap-2">
+                                            <Input
+                                                value={newTableName}
+                                                onChange={(e) => setNewTableName(e.target.value)}
+                                                onClick={(e) => e.stopPropagation()}
+                                                autoFocus
+                                            />
+                                            <Button size="sm" onClick={(e) => { e.stopPropagation(); handleRenameTable(); }}>Save</Button>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <p className="font-semibold">{table.name}</p>
+                                            <p className="text-sm text-muted-foreground">
+                                                Last updated {table.updatedAt ? formatDistanceToNow(new Date(table.updatedAt), { addSuffix: true }) : 'a while ago'}
+                                            </p>
+                                        </>
+                                    )}
                                 </div>
                                 <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
                                     <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setEditingTable(table); setNewTableName(table.name); }}>
@@ -459,19 +460,19 @@ const TableEditor = () => {
             </Drawer>
             <AlertDialog open={!!tableToDelete} onOpenChange={(open) => !open && setTableToDelete(null)}>
                 <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                    This will permanently delete the table "{tableToDelete?.name}". This action cannot be undone.
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleDeleteTable} className="bg-destructive hover:bg-destructive/90" disabled={isDeleting}>
-                    {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
-                    Delete
-                    </AlertDialogAction>
-                </AlertDialogFooter>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This will permanently delete the table "{tableToDelete?.name}". This action cannot be undone.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDeleteTable} className="bg-destructive hover:bg-destructive/90" disabled={isDeleting}>
+                            {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                            Delete
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
         </div>

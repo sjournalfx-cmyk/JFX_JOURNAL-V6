@@ -1,10 +1,9 @@
 /**
- * Diagram Storage Service - localStorage implementation
- * Replaces Firebase diagram-service.ts
+ * Diagram Storage Service - Supabase implementation
  */
 
 import { Diagram } from '@/lib/types';
-import { diagramsStorage } from './local-storage-service';
+import { supabase } from '@/lib/supabase/client';
 
 export const getDiagramsCollection = () => {
   return {
@@ -19,28 +18,53 @@ export const getDb = () => {
 };
 
 export const getDiagrams = async (userId: string): Promise<Diagram[]> => {
-  return diagramsStorage.getAll()
-    .filter((diagram: Diagram) => diagram.userId === userId)
-    .sort((a: Diagram, b: Diagram) => {
-      const aTime = new Date(a.updatedAt || a.createdAt || 0).getTime();
-      const bTime = new Date(b.updatedAt || b.createdAt || 0).getTime();
-      return bTime - aTime; // Descending order
-    });
+  if (!userId) return [];
+
+  const { data, error } = await supabase
+    .from('diagrams')
+    .select('*')
+    .eq('userId', userId)
+    .order('updatedAt', { ascending: false });
+
+  if (error) {
+    console.error('Error fetching diagrams:', error);
+    return [];
+  }
+
+  return data as Diagram[];
 };
 
 export const createDiagram = async (
   diagram: Omit<Diagram, 'id' | 'createdAt' | 'updatedAt'>
 ): Promise<Diagram> => {
-  return diagramsStorage.create(diagram);
+  const { data, error } = await supabase
+    .from('diagrams')
+    .insert([diagram])
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data as Diagram;
 };
 
 export const updateDiagram = async (
   id: string,
   updates: Partial<Diagram>
 ): Promise<void> => {
-  diagramsStorage.update(id, updates);
+  const { error } = await supabase
+    .from('diagrams')
+    .update({ ...updates, updatedAt: new Date().toISOString() })
+    .eq('id', id);
+
+  if (error) throw error;
 };
 
 export const deleteDiagram = async (id: string): Promise<void> => {
-  diagramsStorage.delete(id);
+  const { error } = await supabase
+    .from('diagrams')
+    .delete()
+    .eq('id', id);
+
+  if (error) throw error;
 };
+

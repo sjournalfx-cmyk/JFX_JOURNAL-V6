@@ -14,7 +14,6 @@ import { Trade, UserProfile } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { calculatePnL } from '@/lib/trading-utils';
 import Tiltmeter from './Tiltmeter';
-import { Timestamp } from 'firebase/firestore';
 
 interface MistakesProps {
   trades: Trade[];
@@ -22,13 +21,13 @@ interface MistakesProps {
 }
 
 const Mistakes: React.FC<MistakesProps> = ({ trades, profile }) => {
-  
+
   const sortedTrades = useMemo(() => {
     if (!trades) return [];
     return [...trades].sort((a, b) => {
-        const timeA = a.dateTime instanceof Timestamp ? a.dateTime.toMillis() : new Date(a.dateTime).getTime();
-        const timeB = b.dateTime instanceof Timestamp ? b.dateTime.toMillis() : new Date(b.dateTime).getTime();
-        return timeB - timeA;
+      const timeA = a.dateTime ? new Date(a.dateTime).getTime() : 0;
+      const timeB = b.dateTime ? new Date(b.dateTime).getTime() : 0;
+      return timeB - timeA;
     });
   }, [trades]);
 
@@ -79,7 +78,7 @@ const Mistakes: React.FC<MistakesProps> = ({ trades, profile }) => {
               const pnl = calculatePnL(trade);
               const isWin = pnl > 0;
               const isLoss = pnl < 0;
-              
+
               const entryComment = trade.entryComment || 'All Rules';
               const exitComment = trade.exitComment || 'All Rules';
 

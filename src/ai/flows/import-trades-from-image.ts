@@ -14,8 +14,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
-import { checkAndDecrementCredit } from '@/lib/firebase/functions';
-import { getFirebaseServices } from '@/lib/firebase/config';
+import { checkAndDecrementCredit } from '@/lib/supabase/functions';
 
 const ImportTradesFromImageInputSchema = z.object({
   image: z
@@ -29,13 +28,13 @@ export type ImportTradesFromImageInput = z.infer<typeof ImportTradesFromImageInp
 
 // We want to extract a subset of the full trade schema from the image.
 const ExtractedTradeSchema = z.object({
-    currencyPair: z.string(),
-    direction: z.enum(['long', 'short']),
-    positionSize: z.number(),
-    entryPrice: z.number(),
-    exitPrice: z.number(),
-    pnl: z.number(),
-    dateTime: z.string().describe("The closing date and time of the trade, in 'YYYY.MM.DD HH:MM:SS' format."),
+  currencyPair: z.string(),
+  direction: z.enum(['long', 'short']),
+  positionSize: z.number(),
+  entryPrice: z.number(),
+  exitPrice: z.number(),
+  pnl: z.number(),
+  dateTime: z.string().describe("The closing date and time of the trade, in 'YYYY.MM.DD HH:MM:SS' format."),
 });
 
 const ImportTradesFromImageOutputSchema = z.object({
@@ -80,11 +79,10 @@ const importTradesFlow = ai.defineFlow(
     outputSchema: ImportTradesFromImageOutputSchema,
   },
   async ({ userId, ...input }) => {
-    const { db } = getFirebaseServices();
     if (!userId) {
       throw new Error("User not authenticated.");
     }
-    const hasCredit = await checkAndDecrementCredit(db, userId);
+    const hasCredit = await checkAndDecrementCredit(userId, 'import_trades_from_image');
     if (!hasCredit) {
       throw new Error("You have reached your daily limit for AI features. Please try again tomorrow.");
     }

@@ -2,21 +2,18 @@
 import React, { useState, useEffect } from 'react';
 import Notes from '@/components/Notes';
 import { Note } from '@/lib/types';
-import { useFirebase } from '@/firebase';
-import { useAuth } from '@/firebase/provider';
-import { getDocs } from 'firebase/firestore';
+import { useSupabase } from '@/lib/supabase/provider';
 import {
-  getUserNotesQuery,
   createNote,
   updateNote,
-  deleteNote
-} from '@/lib/firebase/notes-service';
+  deleteNote,
+  getUserNotes
+} from '@/lib/storage/notes-storage-service';
 import { Loader2 } from 'lucide-react';
 import { useTheme } from '@/hooks/use-theme';
 
 const NotesPage = () => {
-  const firebase = useFirebase();
-  const { user: currentUser } = useAuth();
+  const { user: currentUser } = useSupabase();
   const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState(true);
   const { theme, isDark } = useTheme();
@@ -24,7 +21,7 @@ const NotesPage = () => {
   // Fetch notes from localStorage
   useEffect(() => {
     const fetchNotes = async () => {
-      if (!currentUser?.uid) {
+      if (!currentUser?.id) {
         setNotes([]);
         setLoading(false);
         return;
@@ -32,8 +29,7 @@ const NotesPage = () => {
 
       setLoading(true);
       try {
-        const { getUserNotes } = await import('@/lib/storage/notes-storage-service');
-        const fetchedNotes = await getUserNotes(currentUser.uid);
+        const fetchedNotes = await getUserNotes(currentUser.id);
         setNotes(fetchedNotes);
       } catch (error) {
         console.error('Error fetching notes:', error);
@@ -55,10 +51,10 @@ const NotesPage = () => {
       window.removeEventListener('localStorageUpdate', handleStorageUpdate);
       window.removeEventListener('storage', handleStorageUpdate);
     };
-  }, [currentUser]);
+  }, [currentUser?.id]);
 
   const handleUpdateNotes = async (updatedNotes: Note[]) => {
-    if (!firebase.db || !currentUser?.uid) return;
+    if (!currentUser?.id) return;
 
     try {
       // Determine what changed
@@ -68,23 +64,23 @@ const NotesPage = () => {
       // Handle deletions
       for (const note of notes) {
         if (!newNoteIds.has(note.id)) {
-          await deleteNote(firebase.db, currentUser.uid, note.id);
+          await deleteNote(null, currentUser.id, note.id);
         }
       }
 
       // Handle additions and updates
       for (const note of updatedNotes) {
-        if (!note.id || note.id === 'new') {
+        if (!note.id || note.id === 'new' || note.id.length > 15) { // Date.now().toString() is long
           // New note
           const { id, ...noteData } = note;
-          const newId = await createNote(firebase.db, currentUser.uid, noteData);
+          const newId = await createNote(null, currentUser.id, noteData);
           note.id = newId;
         } else if (oldNoteIds.has(note.id)) {
           // Existing note - check if it changed
           const oldNote = notes.find(n => n.id === note.id);
           if (JSON.stringify(oldNote) !== JSON.stringify(note)) {
             const { id, ...noteData } = note;
-            await updateNote(firebase.db, currentUser.uid, id, noteData);
+            await updateNote(null, currentUser.id, id, noteData);
           }
         }
       }

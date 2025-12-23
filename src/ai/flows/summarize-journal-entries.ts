@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -10,32 +11,30 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { checkAndDecrementCredit } from '@/lib/firebase/functions';
-import { getFirebaseServices } from '@/lib/firebase/config';
+import { checkAndDecrementCredit } from '@/lib/supabase/functions';
 
 const SummarizeJournalEntriesInputSchema = z.object({
-  journalEntries: z.string().describe('The journal entries to summarize.'),
-  analysisType: z.enum(['simple', 'deep']).optional().default('deep').describe('The depth of the analysis to perform.'),
-  userId: z.string().describe('The user ID.'),
+    journalEntries: z.string().describe('The journal entries to summarize.'),
+    analysisType: z.enum(['simple', 'deep']).optional().default('deep').describe('The depth of the analysis to perform.'),
+    userId: z.string().describe('The user ID.'),
 });
 export type SummarizeJournalEntriesInput = z.infer<typeof SummarizeJournalEntriesInputSchema>;
 
 const SummarizeJournalEntriesOutputSchema = z.object({
-  overallAssessment: z.string().describe("A high-level summary of the trader's performance, potential, and key challenges."),
-  strengths: z.array(z.string()).describe("A list of the trader's consistent strengths and profitable patterns."),
-  weaknesses: z.array(z.string()).describe("A list of the trader's weaknesses, inconsistencies, and areas causing losses."),
-  improvements: z.array(z.array(z.string())).describe("A list of specific, actionable steps the trader can take to improve their performance."),
+    overallAssessment: z.string().describe("A high-level summary of the trader's performance, potential, and key challenges."),
+    strengths: z.array(z.string()).describe("A list of the trader's consistent strengths and profitable patterns."),
+    weaknesses: z.array(z.string()).describe("A list of the trader's weaknesses, inconsistencies, and areas causing losses."),
+    improvements: z.array(z.array(z.string())).describe("A list of specific, actionable steps the trader can take to improve their performance."),
 });
 export type SummarizeJournalEntriesOutput = z.infer<typeof SummarizeJournalEntriesOutputSchema>;
 
 export async function summarizeJournalEntries(input: SummarizeJournalEntriesInput): Promise<SummarizeJournalEntriesOutput> {
     const { userId } = input;
-    const { db } = getFirebaseServices();
     if (!userId) {
         throw new Error("User not authenticated.");
     }
 
-    const hasCredit = await checkAndDecrementCredit(db, userId);
+    const hasCredit = await checkAndDecrementCredit(userId, 'summarize_journal_entries');
     if (!hasCredit) {
         throw new Error("You have reached your daily limit for AI insights. Please try again tomorrow.");
     }
@@ -46,8 +45,8 @@ export async function summarizeJournalEntries(input: SummarizeJournalEntriesInpu
 const summarizeJournalEntriesPrompt = ai.definePrompt(
     {
         name: 'summarizeJournalEntriesPrompt',
-        input: {schema: SummarizeJournalEntriesInputSchema},
-        output: {schema: SummarizeJournalEntriesOutputSchema},
+        input: { schema: SummarizeJournalEntriesInputSchema },
+        output: { schema: SummarizeJournalEntriesOutputSchema },
         prompt: `You are an expert financial analyst and trading coach. Your task is to analyze a trading journal and provide a detailed report.
 IMPORTANT: Your analysis MUST be based ONLY on the data provided in the journal entries. Do not invent or hallucinate any numbers, currency pairs, or scenarios not present in the data. If the data is insufficient to draw a conclusion, state that more data is needed.
 
@@ -93,7 +92,7 @@ const summarizeJournalEntriesFlow = ai.defineFlow(
             userId,
             analysisType,
         });
-        
+
         return output!;
     }
 );

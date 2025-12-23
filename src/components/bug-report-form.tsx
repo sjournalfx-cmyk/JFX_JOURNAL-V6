@@ -6,8 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { Controller, useForm } from "react-hook-form"
 import * as z from "zod"
 import { useToast } from "@/hooks/use-toast"
-import { useFirebase } from "@/firebase"
-import { createFeedback } from "@/lib/firebase/trading-service"
+import { useSupabase } from "@/lib/supabase/provider"
+import { createFeedback } from "@/lib/storage/admin-storage-service"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -47,7 +47,7 @@ const formSchema = z.object({
 
 export function BugReportForm() {
   const { toast } = useToast()
-  const { firestore, user } = useFirebase();
+  const { user } = useSupabase();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -58,7 +58,7 @@ export function BugReportForm() {
   })
 
   async function onSubmit(data: z.infer<typeof formSchema>) {
-    if (!firestore || !user) {
+    if (!user) {
       toast({
         variant: "destructive",
         title: "Error",
@@ -68,8 +68,8 @@ export function BugReportForm() {
     }
 
     try {
-      await createFeedback(firestore, {
-        userId: user.uid,
+      await createFeedback({
+        userId: user.id,
         userEmail: user.email || 'N/A',
         status: 'pending',
         ...data,
@@ -79,7 +79,7 @@ export function BugReportForm() {
         description: "Thank you! We've received your report.",
       })
       form.reset();
-    } catch(error: any) {
+    } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Submission Failed",
@@ -105,16 +105,16 @@ export function BugReportForm() {
               render={({ field, fieldState }) => (
                 <Field>
                   <FieldLabel>Feedback Type</FieldLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select feedback type" />
-                        </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="bug">Bug Report</SelectItem>
-                        <SelectItem value="suggestion">Suggestion</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
-                      </SelectContent>
-                    </Select>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select feedback type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="bug">Bug Report</SelectItem>
+                      <SelectItem value="suggestion">Suggestion</SelectItem>
+                      <SelectItem value="other">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
                   <FieldError errors={fieldState.error ? [{ message: fieldState.error.message || 'Invalid input' }] : []} />
                 </Field>
               )}

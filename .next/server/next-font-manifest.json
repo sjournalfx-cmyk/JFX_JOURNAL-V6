@@ -1,30 +1,9 @@
 {
   "app": {
-    "[project]/Downloads/JFX-JOURNAL-4.1/src/app/(dashboard)/analytics/page": [
-      "static/media/83afe278b6a6bb3c-s.p.3a6ba036.woff2"
-    ],
-    "[project]/Downloads/JFX-JOURNAL-4.1/src/app/(dashboard)/annotate/page": [
-      "static/media/83afe278b6a6bb3c-s.p.3a6ba036.woff2"
-    ],
-    "[project]/Downloads/JFX-JOURNAL-4.1/src/app/(dashboard)/calculators/page": [
-      "static/media/83afe278b6a6bb3c-s.p.3a6ba036.woff2"
-    ],
-    "[project]/Downloads/JFX-JOURNAL-4.1/src/app/(dashboard)/discipline/page": [
-      "static/media/83afe278b6a6bb3c-s.p.3a6ba036.woff2"
-    ],
-    "[project]/Downloads/JFX-JOURNAL-4.1/src/app/(dashboard)/ea-connect/page": [
-      "static/media/83afe278b6a6bb3c-s.p.3a6ba036.woff2"
-    ],
-    "[project]/Downloads/JFX-JOURNAL-4.1/src/app/(dashboard)/goals-targets/page": [
-      "static/media/83afe278b6a6bb3c-s.p.3a6ba036.woff2"
-    ],
-    "[project]/Downloads/JFX-JOURNAL-4.1/src/app/(dashboard)/notes/page": [
+    "[project]/Downloads/JFX-JOURNAL-4.1/src/app/(dashboard)/log-trade/page": [
       "static/media/83afe278b6a6bb3c-s.p.3a6ba036.woff2"
     ],
     "[project]/Downloads/JFX-JOURNAL-4.1/src/app/(dashboard)/page": [
-      "static/media/83afe278b6a6bb3c-s.p.3a6ba036.woff2"
-    ],
-    "[project]/Downloads/JFX-JOURNAL-4.1/src/app/(dashboard)/tables-diagrams/page": [
       "static/media/83afe278b6a6bb3c-s.p.3a6ba036.woff2"
     ],
     "[project]/Downloads/JFX-JOURNAL-4.1/src/app/(dashboard)/trade-history/page": [

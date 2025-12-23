@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useImperativeHandle, forwardRef } from 'react';
 import Joyride, { Step, CallBackProps } from 'react-joyride-next';
 import { useUserDataStore } from '@/store/useUserDataStore';
-import { updateUserProfile } from '@/lib/firebase/firestore-service';
-import { getFirestore, Firestore } from 'firebase/firestore';
-import { app } from '@/lib/firebase/config';
+import { updateUserProfile } from '@/lib/storage/profile-storage-service';
 
 export interface TourHandle {
   start: () => void;
@@ -17,22 +15,12 @@ interface TourProps {
 const Tour = forwardRef<TourHandle, TourProps>(({ steps, tourFlag }, ref) => {
   const { profile, setProfile } = useUserDataStore();
   const [run, setRun] = useState(false);
-  const [firestore, setFirestore] = useState<Firestore | null>(null);
 
   useEffect(() => {
-    if (app) {
-      setFirestore(getFirestore(app));
-    } else {
-      console.error("Firebase app is not initialized.");
-      // Optionally, handle this error more gracefully, e.g., show a message or prevent tour from running
-    }
-  }, []);
-
-  useEffect(() => {
-    if (profile && !profile[tourFlag] && firestore) { // Ensure firestore is available before running the tour
+    if (profile && !profile[tourFlag]) {
       setRun(true);
     }
-  }, [profile, tourFlag, firestore]); // Add firestore to dependency array
+  }, [profile, tourFlag]);
 
   useImperativeHandle(ref, () => ({
     start: () => setRun(true),
@@ -42,9 +30,9 @@ const Tour = forwardRef<TourHandle, TourProps>(({ steps, tourFlag }, ref) => {
     const { status } = data;
     if (['finished', 'skipped'].includes(status)) {
       setRun(false);
-      if (profile && !profile[tourFlag] && firestore) { // Ensure firestore is available
+      if (profile && !profile[tourFlag]) {
         try {
-          await updateUserProfile(firestore, profile.uid, { [tourFlag]: true });
+          await updateUserProfile(profile.uid, { [tourFlag]: true });
           setProfile({ ...profile, [tourFlag]: true });
         } catch (error) {
           console.error("Failed to update user profile", error);
@@ -52,11 +40,6 @@ const Tour = forwardRef<TourHandle, TourProps>(({ steps, tourFlag }, ref) => {
       }
     }
   };
-
-  if (!firestore) {
-    // Render nothing or a loading indicator if firestore is not yet initialized
-    return null; 
-  }
 
   return (
     <Joyride

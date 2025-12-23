@@ -31,10 +31,10 @@ export const tradeSchema = z.object({
   beforeScreenshotUrl: z.string().nullable().optional(),
   afterScreenshotUrl: z.string().nullable().optional(),
   mediaUrls: z.array(z.string()).optional(),
-  createdAt: z.any().optional(), // Firestore Timestamp
-  updatedAt: z.any().optional(), // Firestore Timestamp
-  entryTimestamp: z.any().optional(), // Firestore Timestamp
-  exitTimestamp: z.any().optional(), // Firestore Timestamp
+  createdAt: z.union([z.date(), z.string()]).optional(),
+  updatedAt: z.union([z.date(), z.string()]).optional(),
+  entryTimestamp: z.union([z.date(), z.string()]).optional(),
+  exitTimestamp: z.union([z.date(), z.string()]).optional(),
   userId: z.string().optional(),
 });
 
@@ -58,15 +58,15 @@ export interface UserProfile {
   hasCompletedJournalTour?: boolean;
   hasCompletedBacktestingTour?: boolean;
   hasCompletedSettingsTour?: boolean;
-  analyticsLayout?: any;
+  analyticsLayout?: Record<string, any>;
   achievements?: UserAchievements;
-  lastLogin?: any;
+  lastLogin?: string | Date;
   plan?: 'free' | 'pro' | 'premium';
   preferences?: {
     theme?: ThemeType;
     fontSize?: number;
   };
-  [key: string]: any;
+  [key: string]: string | number | boolean | undefined | null | object;
 }
 
 export type ThemeType = 'light' | 'dark' | 'solar-flare' | 'ocean-deep' | 'high-contrast';
@@ -85,8 +85,8 @@ export interface Note {
   isActive?: boolean;
   linkedRules?: string[];
   userId?: string;
-  createdAt?: any;
-  updatedAt?: any;
+  createdAt?: string | Date;
+  updatedAt?: string | Date;
 }
 
 export interface TableData {
@@ -99,8 +99,8 @@ export interface TableData {
   cellColors: { [key: string]: string };
   nextRowId: number;
   nextColId: number;
-  createdAt: any;
-  updatedAt: any;
+  createdAt: string | Date;
+  updatedAt: string | Date;
 }
 
 export interface Diagram {
@@ -111,8 +111,8 @@ export interface Diagram {
   category: string;
   description?: string;
   isFavorite?: boolean;
-  createdAt: any;
-  updatedAt: any;
+  createdAt: string | Date;
+  updatedAt: string | Date;
 }
 
 export interface UserAchievements {
@@ -125,7 +125,7 @@ export interface AccountEvent {
   type: 'DEPOSIT' | 'WITHDRAWAL' | 'BONUS' | 'DIVIDEND' | 'OTHER';
   amount: number;
   currency: string;
-  timestamp: any;
+  timestamp: string | Date;
   notes?: string;
 }
 
@@ -145,8 +145,8 @@ export interface AnnotationData {
   positions?: any[];
   stagePos?: any;
   scale?: number;
-  createdAt: any;
-  updatedAt: any;
+  createdAt: string | Date;
+  updatedAt: string | Date;
 }
 
 interface DirectionalAnalysis {
@@ -223,7 +223,7 @@ export interface PerformanceMetrics {
   avgWinPercentage?: number;
   avgLossPercentage?: number;
   jfxScore?: number;
-  [key: string]: any;
+  [key: string]: string | number | boolean | undefined | null | object;
 }
 
 export interface AppNotification {
@@ -235,7 +235,7 @@ export interface AppNotification {
   category?: 'motivational' | 'coaching' | 'discipline' | 'system' | 'goal';
   icon?: string;
   read: boolean;
-  createdAt: any;
+  createdAt: string | Date;
 }
 
 export interface Announcement {
@@ -243,9 +243,9 @@ export interface Announcement {
   title: string;
   content: string;
   status: 'draft' | 'published';
-  publishDate: any;
-  createdAt: any;
-  updatedAt: any;
+  publishDate: string | Date;
+  createdAt: string | Date;
+  updatedAt: string | Date;
 }
 
 export interface Feedback {
@@ -256,14 +256,14 @@ export interface Feedback {
   description: string;
   type: 'bug' | 'suggestion' | 'other';
   status: 'pending' | 'resolved' | 'ignored';
-  createdAt: any;
+  createdAt: string | Date;
 }
 
 export interface FeatureUsage {
   id: string;
   userId: string;
   feature: string;
-  timestamp: any;
+  timestamp: string | Date;
 }
 
 export interface DailyBias {
@@ -287,7 +287,7 @@ export const userProfileSchema = z.object({
   accountBalance: z.number().min(0),
   currency: z.string().min(1, 'Currency is required'),
   country: z.string().min(1, 'Country is required'),
-  lastLogin: z.any().optional(),
+  lastLogin: z.union([z.date(), z.string()]).optional(),
 });
 
 export const accountEventSchema = z.object({

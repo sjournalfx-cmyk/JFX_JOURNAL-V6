@@ -26,7 +26,7 @@ export const useUserDataStore = create<UserDataState>((set) => ({
   fetchUserProfile: async (uid) => {
     set({ isLoading: true, error: null });
     try {
-      const userProfile = getUserProfile(uid);
+      const userProfile = await getUserProfile(uid);
       set({ profile: userProfile, isLoading: false });
     } catch (error) {
       console.error("Error fetching user profile:", error);

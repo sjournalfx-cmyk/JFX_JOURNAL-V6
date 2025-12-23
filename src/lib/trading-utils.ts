@@ -1,8 +1,38 @@
 
-
 import { Trade, UserProfile, PerformanceMetrics, ExitAnalysis } from './types';
-import { Timestamp } from 'firebase/firestore';
-import { startOfWeek, endOfWeek, eachWeekOfInterval, format, subWeeks } from 'date-fns';
+import { startOfWeek, endOfWeek, eachWeekOfInterval, format, subWeeks, isValid } from 'date-fns';
+
+/**
+ * Robustly parses various date formats into a Date object.
+ * Handles ISO strings, Date objects, and legacy Firestore Timestamps.
+ */
+export function parseDate(dateValue: any): Date {
+  if (!dateValue) return new Date();
+
+  // Handle Date object
+  if (dateValue instanceof Date) {
+    return isValid(dateValue) ? dateValue : new Date();
+  }
+
+  // Handle Firestore Timestamp (has toDate or seconds/nanoseconds)
+  if (typeof dateValue.toDate === 'function') {
+    return dateValue.toDate();
+  }
+  if (typeof dateValue.seconds === 'number') {
+    return new Date(dateValue.seconds * 1000);
+  }
+
+  // Handle string or number
+  const parsed = new Date(dateValue);
+  return isValid(parsed) ? parsed : new Date();
+}
+
+/**
+ * Gets milliseconds from various date formats.
+ */
+export function getMillis(dateValue: any): number {
+  return parseDate(dateValue).getTime();
+}
 
 export const commonCurrencyPairs = [
   "EUR/USD", "GBP/USD", "USD/JPY", "USD/CHF", "AUD/USD", "USD/CAD", "NZD/USD",
@@ -16,44 +46,44 @@ export const commonCurrencyPairs = [
 ];
 
 export function generateColorFromString(str: string): string {
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-        hash = str.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    const c = (hash & 0x00FFFFFF)
-        .toString(16)
-        .toUpperCase();
-    return "#" + "00000".substring(0, 6 - c.length) + c;
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = str.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  const c = (hash & 0x00FFFFFF)
+    .toString(16)
+    .toUpperCase();
+  return "#" + "00000".substring(0, 6 - c.length) + c;
 }
 
 export function calculatePnL(trade: Trade): number {
   if (!trade) return 0;
-  
+
   // Use explicit PnL if available
   if (trade.pnl !== undefined && trade.pnl !== null && typeof trade.pnl === 'number' && isFinite(trade.pnl)) {
     return trade.pnl;
   }
-  
+
   // Calculate from trade details
   const { entryPrice, exitPrice, positionSize, direction } = trade;
-  
+
   // Validate required fields
   if (entryPrice === undefined || exitPrice === undefined || positionSize === undefined || !direction) {
     return 0;
   }
-  
+
   const entry = typeof entryPrice === 'number' ? entryPrice : parseFloat(String(entryPrice || 0));
   const exit = typeof exitPrice === 'number' ? exitPrice : parseFloat(String(exitPrice || 0));
   const size = typeof positionSize === 'number' ? positionSize : parseFloat(String(positionSize || 0));
-  
+
   if (isNaN(entry) || isNaN(exit) || isNaN(size) || !isFinite(entry) || !isFinite(exit) || !isFinite(size)) {
     return 0;
   }
-  
+
   const priceDiff = exit - entry;
   const signedDiff = direction.toLowerCase() === 'long' ? priceDiff : -priceDiff;
   const pnl = signedDiff * size;
-  
+
   return isFinite(pnl) ? pnl : 0;
 }
 
@@ -62,12 +92,12 @@ export function calculateRRRatio(trade: Trade): number | null {
 
   if (!stopLoss || !takeProfit) return null;
 
-  const risk = Math.abs(entryPrice - stopLoss);
-  const reward = Math.abs(takeProfit - entryPrice);
+  const risk = Math.abs((entryPrice ?? 0) - stopLoss);
+  const reward = Math.abs(takeProfit - (entryPrice ?? 0));
 
-  if (direction === 'short') {
-    const actualRisk = stopLoss - entryPrice;
-    const actualReward = entryPrice - takeProfit;
+  if (direction === 'Short') {
+    const actualRisk = stopLoss - (entryPrice ?? 0);
+    const actualReward = (entryPrice ?? 0) - takeProfit;
     return actualRisk > 0 && actualReward > 0 ? actualReward / actualRisk : null;
   }
 
@@ -75,46 +105,46 @@ export function calculateRRRatio(trade: Trade): number | null {
 }
 
 export function calculateAvgRRRatio(trades: Trade[] | null): number {
-    if (!trades) return 0;
-    const tradesWithRR = trades.filter(t => t.stopLoss && t.takeProfit);
-    if (tradesWithRR.length === 0) return 0;
-    const totalRR = tradesWithRR.reduce((acc, t) => {
-      const potentialRisk = Math.abs(t.entryPrice - t.stopLoss!);
-      const potentialReward = Math.abs(t.takeProfit! - t.entryPrice);
-      if (potentialRisk > 0) {
-        return acc + (potentialReward / potentialRisk);
-      }
-      return acc;
-    }, 0);
-    return totalRR / tradesWithRR.length;
+  if (!trades) return 0;
+  const tradesWithRR = trades.filter(t => t.stopLoss && t.takeProfit);
+  if (tradesWithRR.length === 0) return 0;
+  const totalRR = tradesWithRR.reduce((acc, t) => {
+    const potentialRisk = Math.abs((t.entryPrice ?? 0) - t.stopLoss!);
+    const potentialReward = Math.abs(t.takeProfit! - (t.entryPrice ?? 0));
+    if (potentialRisk > 0) {
+      return acc + (potentialReward / potentialRisk);
+    }
+    return acc;
+  }, 0);
+  return totalRR / tradesWithRR.length;
 }
 
 export function calculateWinRate(trades: Trade[]): number {
-    if (trades.length === 0) return 0;
-    const winningTrades = trades.filter(trade => trade.pnl > 0).length;
-    return (winningTrades / trades.length) * 100;
+  if (trades.length === 0) return 0;
+  const winningTrades = trades.filter(trade => (trade.pnl ?? 0) > 0).length;
+  return (winningTrades / trades.length) * 100;
 }
 
 export function calculateGrossProfit(trades: Trade[]): number {
-    return trades
-        .filter(trade => trade.pnl > 0)
-        .reduce((sum, trade) => sum + trade.pnl, 0);
+  return trades
+    .filter(trade => (trade.pnl ?? 0) > 0)
+    .reduce((sum, trade) => sum + (trade.pnl ?? 0), 0);
 }
 
 export function calculateGrossLoss(trades: Trade[]): number {
-    return trades
-        .filter(trade => trade.pnl < 0)
-        .reduce((sum, trade) => sum + trade.pnl, 0);
+  return trades
+    .filter(trade => (trade.pnl ?? 0) < 0)
+    .reduce((sum, trade) => sum + (trade.pnl ?? 0), 0);
 }
 
 
 export function calculateProfitFactor(trades: Trade[]): number {
-    const grossProfit = calculateGrossProfit(trades);
-    const grossLoss = Math.abs(calculateGrossLoss(trades));
-    if (grossLoss === 0) {
-        return grossProfit > 0 ? Infinity : 0;
-    }
-    return grossProfit / grossLoss;
+  const grossProfit = calculateGrossProfit(trades);
+  const grossLoss = Math.abs(calculateGrossLoss(trades));
+  if (grossLoss === 0) {
+    return grossProfit > 0 ? Infinity : 0;
+  }
+  return grossProfit / grossLoss;
 }
 
 export function calculateMaxDrawdown(trades: Trade[], initialBalance: number): number {
@@ -123,7 +153,7 @@ export function calculateMaxDrawdown(trades: Trade[], initialBalance: number): n
   let currentEquity = initialBalance;
 
   for (const trade of trades) {
-    currentEquity += trade.pnl;
+    currentEquity += trade.pnl ?? 0;
     if (currentEquity > peakEquity) {
       peakEquity = currentEquity;
     }
@@ -136,21 +166,21 @@ export function calculateMaxDrawdown(trades: Trade[], initialBalance: number): n
 }
 
 export function calculateSharpeRatio(pnl: number[], initialBalance: number = 10000): number {
-    if (pnl.length < 2) return 0;
-    const returns = pnl.map(p => p / initialBalance); // Assuming initial capital for return calc
-    const avgReturn = returns.reduce((sum, r) => sum + r, 0) / returns.length;
-    const stdDev = Math.sqrt(returns.map(r => Math.pow(r - avgReturn, 2)).reduce((sum, sq) => sum + sq, 0) / (returns.length -1));
-    return stdDev > 0 ? avgReturn / stdDev : 0;
+  if (pnl.length < 2) return 0;
+  const returns = pnl.map(p => p / initialBalance); // Assuming initial capital for return calc
+  const avgReturn = returns.reduce((sum, r) => sum + r, 0) / returns.length;
+  const stdDev = Math.sqrt(returns.map(r => Math.pow(r - avgReturn, 2)).reduce((sum, sq) => sum + sq, 0) / (returns.length - 1));
+  return stdDev > 0 ? avgReturn / stdDev : 0;
 }
 
 export function calculateSortinoRatio(pnl: number[], initialBalance: number = 10000): number {
-    if (pnl.length < 2) return 0;
-    const returns = pnl.map(p => p / initialBalance); // Assuming initial capital for return calc
-    const avgReturn = returns.reduce((sum, r) => sum + r, 0) / returns.length;
-    const negReturns = returns.filter(r => r < 0);
-    if(negReturns.length === 0) return Infinity;
-    const downsideDev = Math.sqrt(negReturns.map(r => Math.pow(r, 2)).reduce((sum, sq) => sum + sq, 0) / negReturns.length);
-    return downsideDev > 0 ? avgReturn / downsideDev : 0;
+  if (pnl.length < 2) return 0;
+  const returns = pnl.map(p => p / initialBalance); // Assuming initial capital for return calc
+  const avgReturn = returns.reduce((sum, r) => sum + r, 0) / returns.length;
+  const negReturns = returns.filter(r => r < 0);
+  if (negReturns.length === 0) return Infinity;
+  const downsideDev = Math.sqrt(negReturns.map(r => Math.pow(r, 2)).reduce((sum, sq) => sum + sq, 0) / negReturns.length);
+  return downsideDev > 0 ? avgReturn / downsideDev : 0;
 }
 
 export function formatCurrency(amount: number | null | undefined, currency?: string | null, precision?: number): string {
@@ -167,19 +197,19 @@ export function formatCurrency(amount: number | null | undefined, currency?: str
     CHF: 'CHF',
   };
   const symbol = symbols[finalCurrency] || finalCurrency;
-  
-  const options = precision !== undefined 
+
+  const options = precision !== undefined
     ? { minimumFractionDigits: precision, maximumFractionDigits: precision }
     : { minimumFractionDigits: 2, maximumFractionDigits: 2 };
-    
+
   // For values like 1k, 1m etc.
   if (Math.abs(finalAmount) >= 1000000) {
-      return `${symbol}${(finalAmount / 1000000).toFixed(1)}m`;
+    return `${symbol}${(finalAmount / 1000000).toFixed(1)}m`;
   }
   if (Math.abs(finalAmount) >= 1000) {
     return `${symbol}${(finalAmount / 1000).toFixed(1)}k`;
   }
-  
+
   const formattedAmount = new Intl.NumberFormat('en-US', options).format(finalAmount);
   return `${symbol}${formattedAmount}`;
 }
@@ -196,20 +226,13 @@ export function calculateEquityCurve(trades: Trade[], profile?: UserProfile | nu
   if (validTrades.length === 0) return [];
 
   const sortedTrades = validTrades.slice().sort((a, b) => {
-    try {
-      const aTime = a.dateTime instanceof Timestamp ? (a.dateTime as any).toMillis() : new Date(a.dateTime).getTime();
-      const bTime = b.dateTime instanceof Timestamp ? (b.dateTime as any).toMillis() : new Date(b.dateTime).getTime();
-      if (isNaN(aTime) || isNaN(bTime)) return 0;
-      return aTime - bTime;
-    } catch {
-      return 0;
-    }
+    return getMillis(a.dateTime) - getMillis(b.dateTime);
   });
 
-  const initialBalance = (profile?.accountBalance && typeof profile.accountBalance === 'number' && isFinite(profile.accountBalance)) 
-    ? profile.accountBalance 
+  const initialBalance = (profile?.accountBalance && typeof profile.accountBalance === 'number' && isFinite(profile.accountBalance))
+    ? profile.accountBalance
     : 10000;
-  
+
   let runningEquity = initialBalance;
   let peak = runningEquity;
   const result = [];
@@ -218,20 +241,14 @@ export function calculateEquityCurve(trades: Trade[], profile?: UserProfile | nu
     try {
       const pnl = calculatePnL(trade);
       if (!isFinite(pnl)) continue; // Skip trades with invalid PnL
-      
+
       runningEquity += pnl;
       if (runningEquity > peak) peak = runningEquity;
-      
+
       const drawdown = peak > 0 ? ((peak - runningEquity) / peak) * 100 : 0;
-      
-      let date: number;
-      if (trade.dateTime instanceof Timestamp) {
-        date = (trade.dateTime as any).toMillis();
-      } else {
-        const dateObj = new Date(trade.dateTime);
-        date = isNaN(dateObj.getTime()) ? Date.now() : dateObj.getTime();
-      }
-      
+
+      const date = getMillis(trade.dateTime);
+
       if (isFinite(runningEquity) && isFinite(drawdown)) {
         result.push({ date, equity: runningEquity, drawdown });
       }
@@ -256,14 +273,7 @@ export function calculateSharpeOverTime(trades: Trade[]): Array<{ date: number; 
   if (validTrades.length === 0) return [];
 
   const sortedTrades = validTrades.slice().sort((a, b) => {
-    try {
-      const aTime = a.dateTime instanceof Timestamp ? a.dateTime.toMillis() : new Date(a.dateTime).getTime();
-      const bTime = b.dateTime instanceof Timestamp ? b.dateTime.toMillis() : new Date(b.dateTime).getTime();
-      if (isNaN(aTime) || isNaN(bTime)) return 0;
-      return aTime - bTime;
-    } catch {
-      return 0;
-    }
+    return getMillis(a.dateTime) - getMillis(b.dateTime);
   });
 
   const result = [];
@@ -274,25 +284,19 @@ export function calculateSharpeOverTime(trades: Trade[]): Array<{ date: number; 
         const pnl = calculatePnL(t);
         return isFinite(pnl) ? pnl : 0;
       }).filter(pnl => pnl !== 0 || subset.length === 1); // Include at least one value
-      
+
       if (pnls.length === 0) continue;
-      
+
       const avgReturn = pnls.reduce((sum, pnl) => sum + pnl, 0) / pnls.length;
-      const variance = pnls.length > 1 
-        ? pnls.reduce((sum, pnl) => sum + Math.pow(pnl - avgReturn, 2), 0) / (pnls.length - 1) 
+      const variance = pnls.length > 1
+        ? pnls.reduce((sum, pnl) => sum + Math.pow(pnl - avgReturn, 2), 0) / (pnls.length - 1)
         : 0;
       const stdDev = Math.sqrt(variance);
       const sharpe = stdDev > 0 && isFinite(avgReturn / stdDev) ? avgReturn / stdDev : 0;
-      
+
       const trade = sortedTrades[i - 1];
-      let date: number;
-      if (trade.dateTime instanceof Timestamp) {
-        date = (trade.dateTime as any).toMillis();
-      } else {
-        const dateObj = new Date(trade.dateTime);
-        date = isNaN(dateObj.getTime()) ? Date.now() : dateObj.getTime();
-      }
-      
+      const date = getMillis(trade);
+
       if (isFinite(sharpe)) {
         result.push({ date, sharpe });
       }
@@ -320,15 +324,15 @@ export function getWeeklyPerformance(trades: Trade[], currency: string = 'USD'):
   endOfWeek.setHours(23, 59, 59, 999);
 
   const weeklyTrades = trades.filter(trade => {
-    const tradeDate = trade.dateTime instanceof Timestamp ? trade.dateTime.toDate() : new Date(trade.dateTime);
+    const tradeDate = parseDate(trade.dateTime);
     return tradeDate >= startOfWeek && tradeDate <= endOfWeek;
   });
 
   return days.map((day, index) => {
-    const dayIndex = index + 1; 
+    const dayIndex = index + 1;
 
     const dayTrades = weeklyTrades.filter(trade => {
-      const tradeDate = trade.dateTime instanceof Timestamp ? trade.dateTime.toDate() : new Date(trade.dateTime);
+      const tradeDate = parseDate(trade.dateTime);
       const tradeDayOfWeek = tradeDate.getDay() === 0 ? 7 : tradeDate.getDay();
       return tradeDayOfWeek === dayIndex;
     });
@@ -345,35 +349,35 @@ export function getWeeklyPerformance(trades: Trade[], currency: string = 'USD'):
 }
 
 export function getWeeklyPnlAndDrawdown(trades: Trade[], initialBalance: number | undefined) {
-    if (!trades || trades.length === 0 || initialBalance === undefined) return [];
-  
-    const now = new Date();
-    const last12Weeks = eachWeekOfInterval(
-      {
-        start: subWeeks(now, 11),
-        end: now,
-      },
-      { weekStartsOn: 1 } // Monday
-    );
-  
-    return last12Weeks.map(weekStart => {
-      const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
-  
-      const weeklyTrades = trades.filter(trade => {
-        const tradeDate = trade.dateTime instanceof Timestamp ? trade.dateTime.toDate() : new Date(trade.dateTime);
-        return tradeDate >= weekStart && tradeDate <= weekEnd;
-      });
-  
-      const pnl = weeklyTrades.reduce((sum, t) => sum + (t.pnl || 0), 0);
-      const drawdown = calculateMaxDrawdown(weeklyTrades, initialBalance + pnl); // Pass running balance
-  
-      return {
-        name: format(weekStart, 'MMM d'),
-        pnl: pnl,
-        drawdown: -drawdown, // Make drawdown a negative value for the chart
-        trades: weeklyTrades,
-      };
+  if (!trades || trades.length === 0 || initialBalance === undefined) return [];
+
+  const now = new Date();
+  const last12Weeks = eachWeekOfInterval(
+    {
+      start: subWeeks(now, 11),
+      end: now,
+    },
+    { weekStartsOn: 1 } // Monday
+  );
+
+  return last12Weeks.map(weekStart => {
+    const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
+
+    const weeklyTrades = trades.filter(trade => {
+      const tradeDate = parseDate(trade.dateTime);
+      return tradeDate >= weekStart && tradeDate <= weekEnd;
     });
+
+    const pnl = weeklyTrades.reduce((sum, t) => sum + (t.pnl || 0), 0);
+    const drawdown = calculateMaxDrawdown(weeklyTrades, initialBalance + pnl); // Pass running balance
+
+    return {
+      name: format(weekStart, 'MMM d'),
+      pnl: pnl,
+      drawdown: -drawdown, // Make drawdown a negative value for the chart
+      trades: weeklyTrades,
+    };
+  });
 }
 export function getDefaultPerformanceMetrics(): PerformanceMetrics {
   return {
@@ -413,7 +417,7 @@ export function calculatePerformanceMetrics(trades: Trade[], initialBalance?: nu
   const totalTrades = processedTrades.length;
   const pnl = processedTrades.map(t => t.pnl || 0);
   const totalPnL = pnl.reduce((a, b) => a + b, 0);
-  
+
   const winningTrades = processedTrades.filter(t => (t.pnl || 0) > 0);
   const losingTrades = processedTrades.filter(t => (t.pnl || 0) < 0);
   const breakevenTrades = processedTrades.filter(t => (t.pnl || 0) === 0).length;
@@ -426,14 +430,14 @@ export function calculatePerformanceMetrics(trades: Trade[], initialBalance?: nu
   const sortinoRatio = calculateSortinoRatio(pnl, startBalance);
   const grossProfit = winningTrades.reduce((acc, t) => acc + (t.pnl || 0), 0);
   const grossLoss = Math.abs(losingTrades.reduce((acc, t) => acc + (t.pnl || 0), 0));
-  
+
   const netReturn = startBalance > 0 ? (totalPnL / startBalance) * 100 : 0;
   const avgPnl = totalTrades > 0 ? totalPnL / totalTrades : 0;
   const avgPnlPercentage = startBalance > 0 ? (avgPnl / startBalance) * 100 : 0;
-  
+
   const avgWin = winningTrades.length > 0 ? grossProfit / winningTrades.length : 0;
   const avgLoss = losingTrades.length > 0 ? grossLoss / losingTrades.length : 0;
-  
+
   const avgWinPercentage = startBalance > 0 ? (avgWin / startBalance) * 100 : 0;
   const avgLossPercentage = startBalance > 0 ? (avgLoss / startBalance) * 100 : 0;
 
@@ -472,7 +476,7 @@ export function calculatePerformanceMetrics(trades: Trade[], initialBalance?: nu
     const prevTrade = processedTrades[i - 1];
     const currentTrade = processedTrades[i];
     if ((prevTrade.pnl || 0) < 0 && (currentTrade.pnl || 0) < 0 &&
-        Math.abs(currentTrade.positionSize || 0) > Math.abs(prevTrade.positionSize || 0)) {
+      Math.abs(currentTrade.positionSize || 0) > Math.abs(prevTrade.positionSize || 0)) {
       revengeTradingCount++;
     }
   }
@@ -495,8 +499,8 @@ export function calculatePerformanceMetrics(trades: Trade[], initialBalance?: nu
   const largestWin = Math.max(...pnl.filter(p => p > 0), 0);
   const largestLoss = Math.min(...pnl.filter(p => p < 0), 0);
 
-  const longTrades = processedTrades.filter(t => t.direction === 'long');
-  const shortTrades = processedTrades.filter(t => t.direction === 'short');
+  const longTrades = processedTrades.filter(t => t.direction === 'Long');
+  const shortTrades = processedTrades.filter(t => t.direction === 'Short');
 
   const getAnalysis = (dirTrades: Trade[]) => {
     if (dirTrades.length === 0) return { winRate: 0, pnl: 0, wins: 0, losses: 0, avgTrade: 0, avgWin: 0, avgLoss: 0 };
@@ -504,13 +508,13 @@ export function calculatePerformanceMetrics(trades: Trade[], initialBalance?: nu
     const losses = dirTrades.filter(t => (t.pnl || 0) < 0);
     const totalPnl = dirTrades.reduce((sum, t) => sum + (t.pnl || 0), 0);
     return {
-        winRate: (wins.length / dirTrades.length) * 100,
-        pnl: totalPnl,
-        wins: wins.length,
-        losses: losses.length,
-        avgTrade: totalPnl / dirTrades.length,
-        avgWin: wins.length > 0 ? wins.reduce((sum, t) => sum + (t.pnl || 0), 0) / wins.length : 0,
-        avgLoss: losses.length > 0 ? losses.reduce((sum, t) => sum + (t.pnl || 0), 0) / losses.length : 0,
+      winRate: (wins.length / dirTrades.length) * 100,
+      pnl: totalPnl,
+      wins: wins.length,
+      losses: losses.length,
+      avgTrade: totalPnl / dirTrades.length,
+      avgWin: wins.length > 0 ? wins.reduce((sum, t) => sum + (t.pnl || 0), 0) / wins.length : 0,
+      avgLoss: losses.length > 0 ? losses.reduce((sum, t) => sum + (t.pnl || 0), 0) / losses.length : 0,
     };
   };
 
@@ -544,17 +548,17 @@ export function calculatePerformanceMetrics(trades: Trade[], initialBalance?: nu
     symbol,
     ...data
   }));
-  
+
   const symbolStats = Object.entries(pairPerformance).map(([symbol, data]) => ({
-      symbol,
-      pnl: data.net,
-      avg: data.net / data.count,
+    symbol,
+    pnl: data.net,
+    avg: data.net / data.count,
   }));
 
-  const bestSymbolSum = symbolStats.reduce((best, current) => (current.pnl > best.pnl ? current : best), {symbol: 'N/A', pnl: -Infinity});
-  const worstSymbolSum = symbolStats.reduce((worst, current) => (current.pnl < worst.pnl ? current : worst), {symbol: 'N/A', pnl: Infinity});
-  const bestSymbolAvg = symbolStats.reduce((best, current) => (current.avg > best.avg ? current : best), {symbol: 'N/A', avg: -Infinity});
-  const worstSymbolAvg = symbolStats.reduce((worst, current) => (current.avg < worst.avg ? current : worst), {symbol: 'N/A', avg: Infinity});
+  const bestSymbolSum = symbolStats.reduce((best, current) => (current.pnl > best.pnl ? current : best), { symbol: 'N/A', pnl: -Infinity });
+  const worstSymbolSum = symbolStats.reduce((worst, current) => (current.pnl < worst.pnl ? current : worst), { symbol: 'N/A', pnl: Infinity });
+  const bestSymbolAvg = symbolStats.reduce((best, current) => (current.avg > best.avg ? current : best), { symbol: 'N/A', avg: -Infinity });
+  const worstSymbolAvg = symbolStats.reduce((worst, current) => (current.avg < worst.avg ? current : worst), { symbol: 'N/A', avg: Infinity });
 
   const tiltScore = Math.min(100, Math.max(0, (winRate + adherenceRatio * 100 + mindsetRatio * 100) / 3));
 
@@ -589,11 +593,11 @@ export function calculatePerformanceMetrics(trades: Trade[], initialBalance?: nu
     }
     winLossBySetup[setup].trades.push(trade);
   });
-  
+
   const mistakeFrequency: Record<string, number> = {};
   processedTrades.forEach(trade => {
     if (trade.tradingMistake) {
-        mistakeFrequency[trade.tradingMistake] = (mistakeFrequency[trade.tradingMistake] || 0) + 1;
+      mistakeFrequency[trade.tradingMistake] = (mistakeFrequency[trade.tradingMistake] || 0) + 1;
     }
   });
 

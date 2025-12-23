@@ -9,10 +9,9 @@
  * - FixMermaidDiagramOutput - The return type for the fixMermaidDiagram function.
  */
 
-import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
-import { checkAndDecrementCredit } from '@/lib/firebase/functions';
-import { getFirebaseServices } from '@/lib/firebase/config';
+import { ai } from '@/ai/genkit';
+import { z } from 'genkit';
+import { checkAndDecrementCredit } from '@/lib/supabase/functions';
 
 const FixMermaidDiagramInputSchema = z.object({
   invalidCode: z.string().describe('The invalid Mermaid diagram code that needs to be fixed.'),
@@ -32,8 +31,8 @@ export async function fixMermaidDiagram(input: FixMermaidDiagramInput): Promise<
 
 const prompt = ai.definePrompt({
   name: 'fixMermaidDiagramPrompt',
-  input: {schema: FixMermaidDiagramInputSchema},
-  output: {schema: FixMermaidDiagramOutputSchema},
+  input: { schema: FixMermaidDiagramInputSchema },
+  output: { schema: FixMermaidDiagramOutputSchema },
   prompt: `You are an expert at fixing broken Mermaid.js diagram syntax.
 You will be given a piece of Mermaid code that has an error, and the error message from the parser.
 Your task is to analyze the code and the error to produce a valid, corrected version of the Mermaid diagram code.
@@ -42,14 +41,14 @@ Respond ONLY with the valid, corrected Mermaid syntax code in the 'fixedCode' fi
 Do not include any explanations, markdown code blocks, or anything else.
 
 Invalid Code:
-\'\'\'mermaid
+'''mermaid
 {{{invalidCode}}}
-\'\'\'
+'''
 
 Error Message:
-\'\'\'
+'''
 {{{errorMessage}}}
-\'\'\'
+'''
 
 Based on the error, provide the corrected Mermaid code.
 `,
@@ -62,15 +61,14 @@ export const fixMermaidDiagramFlow = ai.defineFlow(
     outputSchema: FixMermaidDiagramOutputSchema,
   },
   async ({ userId, ...input }) => {
-    const { db } = getFirebaseServices();
     if (!userId) {
       throw new Error("User not authenticated.");
     }
-    const hasCredit = await checkAndDecrementCredit(db, userId);
+    const hasCredit = await checkAndDecrementCredit(userId, 'fix_mermaid_diagram');
     if (!hasCredit) {
       throw new Error("You have reached your daily limit for AI features. Please try again tomorrow.");
     }
-    const {output} = await prompt({ userId, ...input });
+    const { output } = await prompt({ userId, ...input });
     return output!;
   }
 );

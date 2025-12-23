@@ -10,8 +10,11 @@ const STORAGE_KEYS = {
   PROFILE: 'jfx_profile',
   TABLES: 'jfx_tables',
   DIAGRAMS: 'jfx_diagrams',
-  GOALS: 'jfx_goals', // Already using localStorage
+  GOALS: 'jfx_goals',
+  NOTIFICATIONS: 'jfx_notifications',
 } as const;
+
+import { Trade, Note, UserProfile, TableData, Diagram, AppNotification } from '@/lib/types';
 
 // Generic localStorage helpers
 export const storage = {
@@ -68,29 +71,29 @@ export const generateId = (): string => {
 
 // Trades Service
 export const tradesStorage = {
-  getAll: (): any[] => {
-    return storage.get<any[]>(STORAGE_KEYS.TRADES, []) || [];
+  getAll: (): Trade[] => {
+    return storage.get<Trade[]>(STORAGE_KEYS.TRADES, []) || [];
   },
 
-  getById: (id: string): any | null => {
+  getById: (id: string): Trade | null => {
     const trades = tradesStorage.getAll();
     return trades.find(t => t.id === id) || null;
   },
 
-  create: (tradeData: Omit<any, 'id'>): string => {
+  create: (tradeData: Omit<Trade, 'id'>): string => {
     const trades = tradesStorage.getAll();
-    const newTrade = {
+    const newTrade: Trade = {
       ...tradeData,
       id: generateId(),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-    };
+    } as Trade;
     trades.push(newTrade);
     storage.set(STORAGE_KEYS.TRADES, trades);
     return newTrade.id;
   },
 
-  update: (id: string, updates: Partial<any>): void => {
+  update: (id: string, updates: Partial<Trade>): void => {
     if (!id || typeof id !== 'string') {
       throw new Error('Valid trade ID is required for update.');
     }
@@ -99,7 +102,7 @@ export const tradesStorage = {
     if (index === -1) {
       throw new Error(`Trade with id ${id} not found`);
     }
-    
+
     trades[index] = {
       ...trades[index],
       ...updates,
@@ -131,7 +134,7 @@ export const tradesStorage = {
     }
   },
 
-  query: (predicate?: (trade: any) => boolean): any[] => {
+  query: (predicate?: (trade: Trade) => boolean): Trade[] => {
     const trades = tradesStorage.getAll();
     if (!predicate) return trades;
     return trades.filter(predicate);
@@ -140,32 +143,32 @@ export const tradesStorage = {
 
 // Notes Service
 export const notesStorage = {
-  getAll: (): any[] => {
-    return storage.get<any[]>(STORAGE_KEYS.NOTES, []) || [];
+  getAll: (): Note[] => {
+    return storage.get<Note[]>(STORAGE_KEYS.NOTES, []) || [];
   },
 
-  getById: (id: string): any | null => {
+  getById: (id: string): Note | null => {
     const notes = notesStorage.getAll();
     return notes.find(n => n.id === id) || null;
   },
 
-  create: (noteData: Omit<any, 'id'>): string => {
+  create: (noteData: Omit<Note, 'id'>): string => {
     const notes = notesStorage.getAll();
-    const newNote = {
+    const newNote: Note = {
       ...noteData,
       id: generateId(),
       date: noteData.date || new Date().toISOString(),
-    };
+    } as Note;
     notes.push(newNote);
     storage.set(STORAGE_KEYS.NOTES, notes);
     return newNote.id;
   },
 
-  update: (id: string, updates: Partial<any>): void => {
+  update: (id: string, updates: Partial<Note>): void => {
     const notes = notesStorage.getAll();
     const index = notes.findIndex(n => n.id === id);
     if (index === -1) throw new Error(`Note with id ${id} not found`);
-    
+
     notes[index] = {
       ...notes[index],
       ...updates,
@@ -182,55 +185,55 @@ export const notesStorage = {
 
 // Profile Service
 export const profileStorage = {
-  get: (): any | null => {
-    return storage.get<any>(STORAGE_KEYS.PROFILE, null);
+  get: (): UserProfile | null => {
+    return storage.get<UserProfile>(STORAGE_KEYS.PROFILE, null);
   },
 
-  set: (profileData: any): void => {
+  set: (profileData: UserProfile): void => {
     storage.set(STORAGE_KEYS.PROFILE, {
       ...profileData,
       updatedAt: new Date().toISOString(),
     });
   },
 
-  update: (updates: Partial<any>): void => {
-    const current = profileStorage.get() || {};
+  update: (updates: Partial<UserProfile>): void => {
+    const current = profileStorage.get() || ({} as UserProfile);
     profileStorage.set({
       ...current,
       ...updates,
-    });
+    } as UserProfile);
   },
 };
 
 // Tables Service
 export const tablesStorage = {
-  getAll: (): any[] => {
-    return storage.get<any[]>(STORAGE_KEYS.TABLES, []) || [];
+  getAll: (): TableData[] => {
+    return storage.get<TableData[]>(STORAGE_KEYS.TABLES, []) || [];
   },
 
-  getById: (id: string): any | null => {
+  getById: (id: string): TableData | null => {
     const tables = tablesStorage.getAll();
     return tables.find(t => t.id === id) || null;
   },
 
-  create: (tableData: Omit<any, 'id' | 'createdAt' | 'updatedAt'>): string => {
+  create: (tableData: Omit<TableData, 'id' | 'createdAt' | 'updatedAt'>): string => {
     const tables = tablesStorage.getAll();
-    const newTable = {
+    const newTable: TableData = {
       ...tableData,
       id: generateId(),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-    };
+    } as TableData;
     tables.push(newTable);
     storage.set(STORAGE_KEYS.TABLES, tables);
     return newTable.id;
   },
 
-  update: (id: string, updates: Partial<any>): void => {
+  update: (id: string, updates: Partial<TableData>): void => {
     const tables = tablesStorage.getAll();
     const index = tables.findIndex(t => t.id === id);
     if (index === -1) throw new Error(`Table with id ${id} not found`);
-    
+
     tables[index] = {
       ...tables[index],
       ...updates,
@@ -248,33 +251,33 @@ export const tablesStorage = {
 
 // Diagrams Service
 export const diagramsStorage = {
-  getAll: (): any[] => {
-    return storage.get<any[]>(STORAGE_KEYS.DIAGRAMS, []) || [];
+  getAll: (): Diagram[] => {
+    return storage.get<Diagram[]>(STORAGE_KEYS.DIAGRAMS, []) || [];
   },
 
-  getById: (id: string): any | null => {
+  getById: (id: string): Diagram | null => {
     const diagrams = diagramsStorage.getAll();
     return diagrams.find(d => d.id === id) || null;
   },
 
-  create: (diagramData: Omit<any, 'id' | 'createdAt' | 'updatedAt'>): any => {
+  create: (diagramData: Omit<Diagram, 'id' | 'createdAt' | 'updatedAt'>): Diagram => {
     const diagrams = diagramsStorage.getAll();
-    const newDiagram = {
+    const newDiagram: Diagram = {
       ...diagramData,
       id: generateId(),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-    };
+    } as Diagram;
     diagrams.push(newDiagram);
     storage.set(STORAGE_KEYS.DIAGRAMS, diagrams);
     return newDiagram;
   },
 
-  update: (id: string, updates: Partial<any>): void => {
+  update: (id: string, updates: Partial<Diagram>): void => {
     const diagrams = diagramsStorage.getAll();
     const index = diagrams.findIndex(d => d.id === id);
     if (index === -1) throw new Error(`Diagram with id ${id} not found`);
-    
+
     diagrams[index] = {
       ...diagrams[index],
       ...updates,

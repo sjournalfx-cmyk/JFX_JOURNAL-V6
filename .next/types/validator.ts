@@ -254,51 +254,6 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
   type __Unused = __Check
 }
 
-// Validate ../../src/app/api/ctrader/callback/route.ts
-{
-  type __IsExpected<Specific extends RouteHandlerConfig<"/api/ctrader/callback">> = Specific
-  const handler = {} as typeof import("../../src/app/api/ctrader/callback/route.js")
-  type __Check = __IsExpected<typeof handler>
-  // @ts-ignore
-  type __Unused = __Check
-}
-
-// Validate ../../src/app/api/ctrader/connect/route.ts
-{
-  type __IsExpected<Specific extends RouteHandlerConfig<"/api/ctrader/connect">> = Specific
-  const handler = {} as typeof import("../../src/app/api/ctrader/connect/route.js")
-  type __Check = __IsExpected<typeof handler>
-  // @ts-ignore
-  type __Unused = __Check
-}
-
-// Validate ../../src/app/api/ctrader/ws-data/accounts/route.ts
-{
-  type __IsExpected<Specific extends RouteHandlerConfig<"/api/ctrader/ws-data/accounts">> = Specific
-  const handler = {} as typeof import("../../src/app/api/ctrader/ws-data/accounts/route.js")
-  type __Check = __IsExpected<typeof handler>
-  // @ts-ignore
-  type __Unused = __Check
-}
-
-// Validate ../../src/app/api/ctrader/ws-data/deals/route.ts
-{
-  type __IsExpected<Specific extends RouteHandlerConfig<"/api/ctrader/ws-data/deals">> = Specific
-  const handler = {} as typeof import("../../src/app/api/ctrader/ws-data/deals/route.js")
-  type __Check = __IsExpected<typeof handler>
-  // @ts-ignore
-  type __Unused = __Check
-}
-
-// Validate ../../src/app/api/ctrader/ws-data/trader-details/route.ts
-{
-  type __IsExpected<Specific extends RouteHandlerConfig<"/api/ctrader/ws-data/trader-details">> = Specific
-  const handler = {} as typeof import("../../src/app/api/ctrader/ws-data/trader-details/route.js")
-  type __Check = __IsExpected<typeof handler>
-  // @ts-ignore
-  type __Unused = __Check
-}
-
 // Validate ../../src/app/api/ea-download/route.ts
 {
   type __IsExpected<Specific extends RouteHandlerConfig<"/api/ea-download">> = Specific

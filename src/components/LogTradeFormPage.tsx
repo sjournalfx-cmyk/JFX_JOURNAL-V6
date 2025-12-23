@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { Suspense, useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { TradeForm } from '@/components/trade-form';
 import { useToast } from '@/hooks/use-toast';
@@ -10,9 +10,10 @@ import { ReloadIcon, UploadIcon } from '@radix-ui/react-icons';
 import AIImporter from '@/components/AIImporter';
 import { TradeSummary } from '@/components/trade-summary';
 import { Button } from '@/components/ui/button';
-import { useFirebase, useDoc, useCollection, useMemoFirebase } from '@/firebase';
+import { useSupabase } from '@/lib/supabase/provider';
+import { useLocalDoc } from '@/hooks/use-local-storage-data';
 import { createTrade, updateTrade, getTradeById } from '@/lib/storage/trading-storage-service';
-import { getUserProfileDocRef } from '@/lib/firebase/firestore-service';
+import { getUserProfileDocRef } from '@/lib/storage/profile-storage-service';
 import Link from 'next/link';
 import { UploadCloud } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -21,7 +22,8 @@ function LogTradeFormPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
-  const { firestore, user } = useFirebase();
+  const { user: supabaseUser } = useSupabase();
+  const user = supabaseUser ? { uid: supabaseUser.id } : null;
 
   const [isImporterOpen, setIsImporterOpen] = useState(false);
   const [formValues, setFormValues] = useState<Partial<Trade>>({});
@@ -34,19 +36,22 @@ function LogTradeFormPageContent() {
 
   useEffect(() => {
     if (tradeId) {
-      const trade = getTradeById(tradeId);
-      setTradeToEdit(trade);
-      setLoadingTrade(false);
+      const fetchTrade = async () => {
+        const trade = await getTradeById(tradeId);
+        setTradeToEdit(trade);
+        setLoadingTrade(false);
+      };
+      fetchTrade();
     } else {
       setLoadingTrade(false);
     }
   }, [tradeId]);
 
-  const profileDocRef = useMemoFirebase(() => {
-    if (!user?.uid || !firestore) return null;
-    return getUserProfileDocRef(firestore, user.uid);
-  }, [firestore, user?.uid]);
-  const { data: profile, isLoading: loadingProfile } = useDoc<UserProfile>(profileDocRef);
+  const profileDocRef = useMemo(() => {
+    if (!user?.uid) return null;
+    return getUserProfileDocRef(user.uid);
+  }, [user?.uid]);
+  const { data: profile, isLoading: loadingProfile } = useLocalDoc<UserProfile>(profileDocRef);
 
 
   useEffect(() => {
@@ -61,7 +66,7 @@ function LogTradeFormPageContent() {
 
 
   const handleSaveTrade = async (tradeData: Omit<Trade, 'id'>) => {
-    if (!firestore || !user) {
+    if (!user) {
       toast({
         variant: "destructive",
         title: "Error",
@@ -110,10 +115,10 @@ function LogTradeFormPageContent() {
       };
 
       if (tradeId) {
-        await updateTrade(firestore, tradeId, tradePayload);
+        await updateTrade(tradeId, tradePayload);
         toast({ title: 'Success', description: 'Trade updated successfully!' });
       } else {
-        await createTrade(firestore, user.uid, tradePayload as any);
+        await createTrade(user.uid, tradePayload as any);
         toast({ title: 'Success', description: 'Trade logged successfully!' });
       }
       router.push('/trade-history');

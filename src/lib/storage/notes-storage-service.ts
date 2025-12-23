@@ -1,10 +1,9 @@
 /**
- * Notes Storage Service - localStorage implementation
- * Replaces Firebase notes-service.ts
+ * Notes Storage Service - Supabase implementation
  */
 
 import { Note } from '@/lib/types';
-import { notesStorage, generateId } from './local-storage-service';
+import { supabase } from '@/lib/supabase/client';
 
 export function getUserNotesQuery(_db: any, userId: string) {
   return {
@@ -18,10 +17,14 @@ export async function createNote(
   userId: string,
   noteData: Omit<Note, 'id'>
 ): Promise<string> {
-  return notesStorage.create({
-    ...noteData,
-    userId,
-  });
+  const { data, error } = await supabase
+    .from('notes')
+    .insert([{ ...noteData, userId }])
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data.id;
 }
 
 export async function updateNote(
@@ -30,7 +33,12 @@ export async function updateNote(
   noteId: string,
   noteData: Partial<Omit<Note, 'id'>>
 ): Promise<void> {
-  notesStorage.update(noteId, noteData);
+  const { error } = await supabase
+    .from('notes')
+    .update({ ...noteData, updatedAt: new Date().toISOString() })
+    .eq('id', noteId);
+
+  if (error) throw error;
 }
 
 export async function deleteNote(
@@ -38,9 +46,28 @@ export async function deleteNote(
   userId: string,
   noteId: string
 ): Promise<void> {
-  notesStorage.delete(noteId);
+  const { error } = await supabase
+    .from('notes')
+    .delete()
+    .eq('id', noteId);
+
+  if (error) throw error;
 }
 
-export function getUserNotes(userId: string): Note[] {
-  return notesStorage.getAll().filter((note: Note) => note.userId === userId);
+export async function getUserNotes(userId: string): Promise<Note[]> {
+  if (!userId) return [];
+
+  const { data, error } = await supabase
+    .from('notes')
+    .select('*')
+    .eq('userId', userId)
+    .order('updatedAt', { ascending: false });
+
+  if (error) {
+    console.error('Error fetching notes:', error);
+    return [];
+  }
+
+  return data as Note[];
 }
+

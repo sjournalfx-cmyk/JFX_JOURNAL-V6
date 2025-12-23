@@ -8,7 +8,7 @@ import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
 import { Button } from '@/components/ui/button';
 import { useUserDataStore } from '@/store/useUserDataStore';
-import { updateUserProfile } from '@/lib/firebase/firestore-service';
+import { updateUserProfile } from '@/lib/storage/profile-storage-service';
 import { useToast } from '@/hooks/use-toast';
 import { ANALYTICS_WIDGET_MAP, AnalyticsWidgetConfig } from '@/lib/analytics-widgets';
 import {
@@ -29,9 +29,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import NoDataMessage from '@/components/ui/no-data-message';
 import { UserProfile, Trade, PerformanceMetrics, DailyBias } from '@/lib/types';
 import { Layout } from 'react-grid-layout';
-import { getFirestore } from 'firebase/firestore';
-import { getApps } from 'firebase/app';
-import { app } from '@/lib/firebase/config';
+
 import Tour, { TourHandle } from '../tour/Tour';
 import { analyticsTourSteps } from '@/lib/tour-steps';
 import { cn } from '@/lib/utils';
@@ -82,7 +80,7 @@ const CustomizableAnalyticsDashboard: React.FC<CustomizableAnalyticsDashboardPro
   const [isTourIconBlinking, setIsTourIconBlinking] = useState(false);
   const tourRef = useRef<TourHandle>(null);
   const { toast } = useToast();
-  const firestore = getApps().length > 0 && app ? getFirestore(app) : null;
+
   const [isLayoutLocked, setIsLayoutLocked] = useState(false);
 
 
@@ -129,6 +127,16 @@ const CustomizableAnalyticsDashboard: React.FC<CustomizableAnalyticsDashboardPro
     }
   }, [isAddWidgetDialogOpen, profile, layout.length]);
 
+  useEffect(() => {
+    // Force a resize event after mount to ensure charts render correctly
+    // This fixes the issue where widgets are squashed on initial load or page switch
+    const timer = setTimeout(() => {
+      window.dispatchEvent(new Event('resize'));
+    }, 100);
+
+    return () => clearTimeout(timer);
+  }, []);
+
 
   const onLayoutChange = (newLayout: Layout[]) => {
     setLayout(newLayout);
@@ -168,7 +176,7 @@ const CustomizableAnalyticsDashboard: React.FC<CustomizableAnalyticsDashboardPro
   };
 
   const handleSaveLayout = async () => {
-    if (profile && firestore) {
+    if (profile) {
       try {
         const layoutObject = layout.reduce((acc: Record<string, Omit<Layout, 'i'>>, item) => {
           const { i, x, y, w, h, ...rest } = item;
@@ -179,7 +187,7 @@ const CustomizableAnalyticsDashboard: React.FC<CustomizableAnalyticsDashboardPro
           acc[i] = cleanRest;
           return acc;
         }, {});
-        await updateUserProfile(firestore, profile.uid, { analyticsLayout: layoutObject });
+        await updateUserProfile(profile.uid, { analyticsLayout: layoutObject });
         setProfile({ ...profile, analyticsLayout: layoutObject });
         toast({ title: 'Success', description: 'Layout saved successfully!' });
         setIsEditMode(false);

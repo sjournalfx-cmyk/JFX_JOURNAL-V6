@@ -1,13 +1,11 @@
 /**
- * Trading Storage Service - localStorage implementation
- * Replaces Firebase trading-service.ts
+ * Trading Storage Service - Supabase implementation
  */
 
 import { Trade, tradeSchema } from '@/lib/types';
-import { tradesStorage, generateId } from './local-storage-service';
+import { supabase } from '@/lib/supabase/client';
 
 export const createTrade = async (
-  _firestore: any,
   userId: string,
   tradeData: Omit<Trade, 'id' | 'userId'>
 ): Promise<string> => {
@@ -22,17 +20,17 @@ export const createTrade = async (
 
   try {
     const validatedTrade = tradeSchema.parse({ ...cleanedData, userId });
-    const tradeId = tradesStorage.create(validatedTrade);
 
-    // Dispatch storage update event to notify listeners
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('localStorageUpdate'));
-    }
+    const { data, error } = await supabase
+      .from('trades')
+      .insert([validatedTrade])
+      .select()
+      .single();
 
-    return tradeId;
+    if (error) throw error;
+    return data.id;
   } catch (error: any) {
     if (error?.issues) {
-      // Zod validation error
       const errorMessages = error.issues.map((issue: any) => `${issue.path.join('.')}: ${issue.message}`).join(', ');
       throw new Error(`Validation failed: ${errorMessages}`);
     }
@@ -41,7 +39,6 @@ export const createTrade = async (
 };
 
 export const updateTrade = async (
-  _firestore: any,
   tradeId: string,
   tradeData: Partial<Trade>
 ): Promise<void> => {
@@ -49,26 +46,23 @@ export const updateTrade = async (
     throw new Error('Valid tradeId is required to update a trade.');
   }
 
-  // Remove undefined values before updating
   const cleanedData = Object.fromEntries(
     Object.entries(tradeData).filter(([_, v]) => v !== undefined)
   );
 
   try {
-    // Validate partial data if provided
     if (cleanedData.currencyPair !== undefined || cleanedData.direction !== undefined) {
       tradeSchema.partial().parse(cleanedData);
     }
 
-    tradesStorage.update(tradeId, cleanedData);
+    const { error } = await supabase
+      .from('trades')
+      .update({ ...cleanedData, updatedAt: new Date().toISOString() })
+      .eq('id', tradeId);
 
-    // Dispatch storage update event to notify listeners
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('localStorageUpdate'));
-    }
+    if (error) throw error;
   } catch (error: any) {
     if (error?.issues) {
-      // Zod validation error
       const errorMessages = error.issues.map((issue: any) => `${issue.path.join('.')}: ${issue.message}`).join(', ');
       throw new Error(`Validation failed: ${errorMessages}`);
     }
@@ -77,7 +71,6 @@ export const updateTrade = async (
 };
 
 export const deleteTrade = async (
-  _firestore: any,
   tradeId: string
 ): Promise<void> => {
   if (!tradeId || typeof tradeId !== 'string') {
@@ -85,26 +78,25 @@ export const deleteTrade = async (
   }
 
   try {
-    tradesStorage.delete(tradeId);
+    const { error } = await supabase
+      .from('trades')
+      .delete()
+      .eq('id', tradeId);
 
-    // Dispatch storage update event to notify listeners
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('localStorageUpdate'));
-    }
+    if (error) throw error;
   } catch (error: any) {
     throw new Error(`Failed to delete trade: ${error?.message || 'Unknown error'}`);
   }
 };
 
-export const getUserTradesQuery = (_firestore: any, userId: string) => {
-  // Return a query-like object that can be used with hooks
+export const getUserTradesQuery = (userId: string) => {
   return {
     userId,
     type: 'trades-query',
   };
 };
 
-export const getUserTradeDocRef = (_firestore: any, tradeId: string) => {
+export const getUserTradeDocRef = (tradeId: string) => {
   return {
     id: tradeId,
     type: 'trade-doc-ref',
@@ -112,14 +104,39 @@ export const getUserTradeDocRef = (_firestore: any, tradeId: string) => {
 };
 
 // Helper to get trades for a user
-export const getUserTrades = (userId: string): Trade[] => {
+export const getUserTrades = async (userId: string): Promise<Trade[]> => {
   if (!userId) {
     return [];
   }
-  return tradesStorage.query((trade: Trade) => trade.userId === userId);
+
+  const { data, error } = await supabase
+    .from('trades')
+    .select('*')
+    .eq('userId', userId)
+    .order('dateTime', { ascending: false });
+
+  if (error) {
+    console.error('Error fetching trades:', error);
+    return [];
+  }
+
+  return data as Trade[];
 };
 
-export const getTradeById = (tradeId: string): Trade | null => {
+export const getTradeById = async (tradeId: string): Promise<Trade | null> => {
   if (!tradeId) return null;
-  return tradesStorage.getById(tradeId);
+
+  const { data, error } = await supabase
+    .from('trades')
+    .select('*')
+    .eq('id', tradeId)
+    .single();
+
+  if (error) {
+    console.error('Error fetching trade:', error);
+    return null;
+  }
+
+  return data as Trade;
 };
+

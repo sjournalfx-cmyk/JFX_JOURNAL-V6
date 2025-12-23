@@ -5,17 +5,19 @@ import React, { useState, useEffect, useRef } from 'react';
 import AnnotationCanvas, { AnnotationCanvasRef } from '@/app/(dashboard)/annotate/components/AnnotationCanvas';
 import DynamicIsland from '@/app/(dashboard)/annotate/components/DynamicIsland';
 import GeminiConfigModal, { GeminiConfig } from '@/app/(dashboard)/annotate/components/GeminiConfigModal';
+import { useToast } from '@/hooks/use-toast';
 import { GeminiLiveService } from './services/geminiLiveService';
 import { ConnectionState, AudioPeer, DrawingElement } from './types';
 
 const AnnotatePage: React.FC = () => {
+  const { toast } = useToast();
   const [connectionState, setConnectionState] = useState<ConnectionState>(ConnectionState.DISCONNECTED);
   const [userVolume, setUserVolume] = useState(0);
   const [aiVolume, setAiVolume] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
   const [aiTranscription, setAiTranscription] = useState('');
-  const [isDarkMode, setIsDarkMode] = useState(false); 
-  
+  const [isDarkMode, setIsDarkMode] = useState(false);
+
   // Configuration State
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
   const [geminiConfig, setGeminiConfig] = useState<GeminiConfig>({
@@ -32,36 +34,41 @@ Your goal is to provide concise, technical observations about the user's drawing
 
   const [peers, setPeers] = useState<AudioPeer[]>([
     {
-        id: 'user-1',
-        name: 'You',
-        avatar: 'https://picsum.photos/100/100', // Placeholder
-        isSpeaking: false,
-        isMuted: false,
-        type: 'human'
+      id: 'user-1',
+      name: 'You',
+      avatar: 'https://picsum.photos/100/100', // Placeholder
+      isSpeaking: false,
+      isMuted: false,
+      type: 'human'
     },
     {
-        id: 'gemini-ai',
-        name: 'Gemini Live',
-        avatar: 'https://picsum.photos/101/101', // Different placeholder
-        isSpeaking: false,
-        isMuted: false,
-        type: 'ai'
+      id: 'gemini-ai',
+      name: 'Gemini Live',
+      avatar: 'https://picsum.photos/101/101', // Different placeholder
+      isSpeaking: false,
+      isMuted: false,
+      type: 'ai'
     }
   ]);
 
   const geminiServiceRef = useRef<GeminiLiveService | null>(null);
   const canvasRef = useRef<AnnotationCanvasRef | null>(null);
   const canvasHtmlRef = useRef<HTMLCanvasElement | null>(null); // For image streaming
-  
+
   const isAiSpeakingRef = useRef(false);
   const aiSpeakingTimeoutRef = useRef<number | null>(null);
 
   // Initialize Service
   useEffect(() => {
-    const apiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY || ''; 
-    
+    const apiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY || '';
+
     if (!apiKey) {
-      console.error("No API Key found");
+      console.warn("No API Key found");
+      toast({
+        title: "Gemini API Key Missing",
+        description: "AI features will be disabled. Please add your API key to .env.local",
+        variant: "destructive",
+      });
       return;
     }
 
@@ -72,88 +79,88 @@ Your goal is to provide concise, technical observations about the user's drawing
         const data = buffer.getChannelData(0);
         let sum = 0;
         for (let i = 0; i < data.length; i += 10) {
-            sum += Math.abs(data[i]);
+          sum += Math.abs(data[i]);
         }
         const avg = sum / (data.length / 10);
-        const volume = Math.min(1, avg * 5); 
+        const volume = Math.min(1, avg * 5);
         setAiVolume(volume);
 
         isAiSpeakingRef.current = true;
         if (aiSpeakingTimeoutRef.current) clearTimeout(aiSpeakingTimeoutRef.current);
 
         aiSpeakingTimeoutRef.current = window.setTimeout(() => {
-            setAiTranscription(''); 
-            setAiVolume(0);
-            isAiSpeakingRef.current = false;
-            setPeers(prev => prev.map(p => 
-                p.type === 'ai' ? { ...p, isSpeaking: false } : p
-            ));
+          setAiTranscription('');
+          setAiVolume(0);
+          isAiSpeakingRef.current = false;
+          setPeers(prev => prev.map(p =>
+            p.type === 'ai' ? { ...p, isSpeaking: false } : p
+          ));
         }, 3000);
 
-        setPeers(prev => prev.map(p => 
-            p.type === 'ai' ? { ...p, isSpeaking: volume > 0.05 } : p
+        setPeers(prev => prev.map(p =>
+          p.type === 'ai' ? { ...p, isSpeaking: volume > 0.05 } : p
         ));
       },
       onTranscription: (text, isModel) => {
-          if (isModel) {
-              if (text === null) {
-                  setAiTranscription('');
-                  if (aiSpeakingTimeoutRef.current) clearTimeout(aiSpeakingTimeoutRef.current);
-                  isAiSpeakingRef.current = false;
-              } else {
-                  setAiTranscription(prev => prev + text);
-              }
+        if (isModel) {
+          if (text === null) {
+            setAiTranscription('');
+            if (aiSpeakingTimeoutRef.current) clearTimeout(aiSpeakingTimeoutRef.current);
+            isAiSpeakingRef.current = false;
+          } else {
+            setAiTranscription(prev => prev + text);
           }
+        }
       },
       onVolumeChange: (vol) => {
-          setUserVolume(vol);
-          setPeers(prev => prev.map(p => 
-            p.type === 'human' ? { ...p, isSpeaking: vol > 0.05 } : p
-          ));
+        setUserVolume(vol);
+        setPeers(prev => prev.map(p =>
+          p.type === 'human' ? { ...p, isSpeaking: vol > 0.05 } : p
+        ));
 
-          const interruptionThreshold = isAiSpeakingRef.current ? 0.5 : 0.15;
+        const interruptionThreshold = isAiSpeakingRef.current ? 0.5 : 0.15;
 
-          if (vol > interruptionThreshold) {
-              setAiTranscription('');
-              if (aiSpeakingTimeoutRef.current) clearTimeout(aiSpeakingTimeoutRef.current);
-              isAiSpeakingRef.current = false;
-          }
+        if (vol > interruptionThreshold) {
+          setAiTranscription('');
+          if (aiSpeakingTimeoutRef.current) clearTimeout(aiSpeakingTimeoutRef.current);
+          isAiSpeakingRef.current = false;
+        }
       },
       // Handle Tool Calls from Gemini
       onToolCall: async (name, args) => {
-          console.log(`Executing tool: ${name}`, args);
-          if (!canvasRef.current) return;
-          
-          if (name === 'draw_level') {
-              const element: DrawingElement = {
-                  id: Date.now().toString(),
-                  type: 'line',
-                  x: 0, 
-                  y: args.y,
-                  width: window.innerWidth, // Full width line
-                  height: 0,
-                  strokeColor: args.color || '#ff0000',
-                  strokeWidth: 2,
-                  strokeStyle: 'dashed',
-                  backgroundColor: 'transparent',
-                  text: args.label
-              };
-              canvasRef.current.addExternalElement(element);
-          } else if (name === 'draw_zone') {
-              const element: DrawingElement = {
-                  id: Date.now().toString(),
-                  type: 'rectangle',
-                  x: args.x, 
-                  y: args.y,
-                  width: args.width,
-                  height: args.height,
-                  strokeColor: 'transparent',
-                  backgroundColor: args.color || 'rgba(0, 255, 0, 0.2)',
-                  strokeWidth: 0,
-                  opacity: 50
-              };
-              canvasRef.current.addExternalElement(element);
-          }
+        console.log(`Executing tool: ${name}`, args);
+        if (!canvasRef.current) return;
+
+        if (name === 'draw_level') {
+          const element: DrawingElement = {
+            id: Date.now().toString(),
+            type: 'line',
+            x: 0,
+            y: args.y,
+            width: window.innerWidth, // Full width line
+            height: 0,
+            strokeColor: args.color || '#ff0000',
+            strokeWidth: 2,
+            strokeStyle: 'dashed',
+            backgroundColor: 'transparent',
+            text: args.label
+          };
+          canvasRef.current.addExternalElement(element);
+        } else if (name === 'draw_zone') {
+          const element: DrawingElement = {
+            id: Date.now().toString(),
+            type: 'rectangle',
+            x: args.x,
+            y: args.y,
+            width: args.width,
+            height: args.height,
+            strokeColor: 'transparent',
+            backgroundColor: args.color || 'rgba(0, 255, 0, 0.2)',
+            strokeWidth: 0,
+            opacity: 50
+          };
+          canvasRef.current.addExternalElement(element);
+        }
       }
     });
 
@@ -166,7 +173,7 @@ Your goal is to provide concise, technical observations about the user's drawing
   // Sync mute state
   useEffect(() => {
     if (geminiServiceRef.current) {
-        geminiServiceRef.current.setMuted(isMuted);
+      geminiServiceRef.current.setMuted(isMuted);
     }
   }, [isMuted]);
 
@@ -195,7 +202,7 @@ Your goal is to provide concise, technical observations about the user's drawing
         systemInstruction: geminiConfig.systemInstruction
       });
     } else {
-       alert("Please enable Gemini Co-Host in settings to start.");
+      alert("Please enable Gemini Co-Host in settings to start.");
     }
   };
 
@@ -210,17 +217,17 @@ Your goal is to provide concise, technical observations about the user's drawing
     setIsMuted(prev => !prev);
     setPeers(prev => prev.map(p => p.type === 'human' ? { ...p, isMuted: !p.isMuted } : p));
   };
-  
+
   const handleAddUser = () => {
-      const newId = `user-${Date.now()}`;
-      setPeers(prev => [...prev, {
-          id: newId,
-          name: `Trader ${prev.length}`,
-          avatar: `https://picsum.photos/100/100?random=${newId}`,
-          isSpeaking: false,
-          isMuted: true,
-          type: 'human'
-      }]);
+    const newId = `user-${Date.now()}`;
+    setPeers(prev => [...prev, {
+      id: newId,
+      name: `Trader ${prev.length}`,
+      avatar: `https://picsum.photos/100/100?random=${newId}`,
+      isSpeaking: false,
+      isMuted: true,
+      type: 'human'
+    }]);
   };
 
   const handleToggleTheme = () => {
@@ -229,14 +236,14 @@ Your goal is to provide concise, technical observations about the user's drawing
 
   return (
     <div className="relative w-screen h-screen overflow-hidden">
-      <AnnotationCanvas 
+      <AnnotationCanvas
         ref={canvasRef}
-        onCanvasRef={(ref) => canvasHtmlRef.current = ref} 
+        onCanvasRef={(ref) => canvasHtmlRef.current = ref}
         isDarkMode={isDarkMode}
         onToggleTheme={handleToggleTheme}
       />
 
-      <DynamicIsland 
+      <DynamicIsland
         connectionState={connectionState}
         peers={peers}
         userVolume={userVolume}
@@ -250,7 +257,7 @@ Your goal is to provide concise, technical observations about the user's drawing
         onConfigureAI={() => setIsConfigModalOpen(true)}
       />
 
-      <GeminiConfigModal 
+      <GeminiConfigModal
         isOpen={isConfigModalOpen}
         onClose={() => setIsConfigModalOpen(false)}
         config={geminiConfig}

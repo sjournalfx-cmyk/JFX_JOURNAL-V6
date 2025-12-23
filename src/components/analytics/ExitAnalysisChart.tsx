@@ -28,14 +28,14 @@ const ExitAnalysisChart: React.FC<ExitAnalysisChartProps> = ({ data }) => {
 
   if (totalExits === 0) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center min-h-[300px]">
+      <div className="flex-1 flex flex-col items-center justify-center h-full">
         <p className="text-muted-foreground">No exit data available.</p>
       </div>
     )
   }
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center relative min-h-[300px] h-full">
+    <div className="flex-1 flex flex-col items-center justify-center relative h-full">
       <div className="w-full h-full">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -62,8 +62,8 @@ const ExitAnalysisChart: React.FC<ExitAnalysisChartProps> = ({ data }) => {
                   </text>
                 );
               }}
-              outerRadius={100}
-              innerRadius={60}
+              outerRadius="80%"
+              innerRadius="50%"
               fill="#8884d8"
               dataKey="value"
               stroke="hsl(var(--card))"

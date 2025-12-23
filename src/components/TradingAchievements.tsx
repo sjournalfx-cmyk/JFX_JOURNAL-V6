@@ -8,9 +8,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Trophy, ShieldCheck, TrendingUp, Lock, Award, Flame, Star, Activity, Zap, ShieldAlert, Goal } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import { useFirebase } from '@/firebase';
-import { createNotification } from '@/lib/firebase/notification-service';
-import { updateUserProfile } from '@/lib/firebase/trading-service';
+import { useSupabase } from '@/lib/supabase/provider';
+import { createNotification } from '@/lib/storage/notification-storage-service';
+import { updateUserProfile } from '@/lib/storage/profile-storage-service';
 
 interface BadgeInfo {
   id: string;
@@ -35,7 +35,7 @@ interface TradingAchievementsProps {
 }
 
 export default function TradingAchievements({ trades, profile, isLoading }: TradingAchievementsProps) {
-  const { firestore, user } = useFirebase();
+  const { user } = useSupabase();
   const currencyCode = profile?.currency || 'USD';
 
   const { totalTrades, winningTrades, winRate, totalProfit, avgRR, maxDrawdown } = useMemo(() => {
@@ -52,15 +52,15 @@ export default function TradingAchievements({ trades, profile, isLoading }: Trad
     let runningEquity = peak;
 
     trades.forEach(t => {
-        const pnl = calculatePnL(t);
-        runningEquity += pnl;
-        if (runningEquity > peak) {
-            peak = runningEquity;
-        }
-        const drawdown = peak > 0 ? (peak - runningEquity) / peak : 0;
-        if (drawdown > maxDD) {
-            maxDD = drawdown;
-        }
+      const pnl = calculatePnL(t);
+      runningEquity += pnl;
+      if (runningEquity > peak) {
+        peak = runningEquity;
+      }
+      const drawdown = peak > 0 ? (peak - runningEquity) / peak : 0;
+      if (drawdown > maxDD) {
+        maxDD = drawdown;
+      }
     });
     return {
       totalTrades: total,
@@ -94,25 +94,25 @@ export default function TradingAchievements({ trades, profile, isLoading }: Trad
       points: 50,
     },
     {
-        id: 'riskManager',
-        name: 'Risk Manager',
-        description: 'Maintained risk below 2% for 50 trades',
-        icon: <ShieldCheck className="h-6 w-6 text-blue-400" />,
-        earned: !!(trades && trades.length >= 50 && trades.slice(-50).every(t => t.riskPercentage && t.riskPercentage < 2)),
-        points: 100,
+      id: 'riskManager',
+      name: 'Risk Manager',
+      description: 'Maintained risk below 2% for 50 trades',
+      icon: <ShieldCheck className="h-6 w-6 text-blue-400" />,
+      earned: !!(trades && trades.length >= 50 && trades.slice(-50).every(t => t.riskPercentage && t.riskPercentage < 2)),
+      points: 100,
     },
     {
-        id: 'momentumRider',
-        name: 'Momentum Rider',
-        description: 'Achieved a 5:1 R:R trade',
-        icon: <TrendingUp className="h-6 w-6 text-purple-400" />,
-        earned: !!(trades && trades.some(t => {
-          if(!t.stopLoss || !t.takeProfit) return false;
-          const potentialRisk = Math.abs(t.entryPrice - t.stopLoss);
-          const potentialReward = Math.abs(t.takeProfit - t.entryPrice);
-          return potentialRisk > 0 && (potentialReward / potentialRisk) >= 5;
-        })),
-        points: 75,
+      id: 'momentumRider',
+      name: 'Momentum Rider',
+      description: 'Achieved a 5:1 R:R trade',
+      icon: <TrendingUp className="h-6 w-6 text-purple-400" />,
+      earned: !!(trades && trades.some(t => {
+        if (!t.stopLoss || !t.takeProfit) return false;
+        const potentialRisk = Math.abs(t.entryPrice - t.stopLoss);
+        const potentialReward = Math.abs(t.takeProfit - t.entryPrice);
+        return potentialRisk > 0 && (potentialReward / potentialRisk) >= 5;
+      })),
+      points: 75,
     },
     {
       id: 'seasonedTrader',
@@ -123,78 +123,78 @@ export default function TradingAchievements({ trades, profile, isLoading }: Trad
       points: 200,
     },
     {
-        id: 'thePhoenix',
-        name: 'The Phoenix',
-        description: 'Recover from a 5% drawdown',
-        icon: <Flame className="h-6 w-6 text-orange-400" />,
-        earned: maxDrawdown >= 0.05,
-        points: 100,
+      id: 'thePhoenix',
+      name: 'The Phoenix',
+      description: 'Recover from a 5% drawdown',
+      icon: <Flame className="h-6 w-6 text-orange-400" />,
+      earned: maxDrawdown >= 0.05,
+      points: 100,
     },
     {
-        id: 'specialist',
-        name: 'Specialist',
-        description: '10 profitable trades on a single pair',
-        icon: <Star className="h-6 w-6 text-pink-400" />,
-        earned: (() => {
-            if(!trades) return false;
-            const pairs = trades.reduce((acc, t) => {
-                if(calculatePnL(t) > 0) {
-                    acc[t.currencyPair] = (acc[t.currencyPair] || 0) + 1;
-                }
-                return acc;
-            }, {} as Record<string, number>);
-            return Object.values(pairs).some(count => count >= 10);
-        })(),
-        points: 50,
+      id: 'specialist',
+      name: 'Specialist',
+      description: '10 profitable trades on a single pair',
+      icon: <Star className="h-6 w-6 text-pink-400" />,
+      earned: (() => {
+        if (!trades) return false;
+        const pairs = trades.reduce((acc, t) => {
+          if (calculatePnL(t) > 0) {
+            acc[t.currencyPair] = (acc[t.currencyPair] || 0) + 1;
+          }
+          return acc;
+        }, {} as Record<string, number>);
+        return Object.values(pairs).some(count => count >= 10);
+      })(),
+      points: 50,
     },
     {
-        id: 'theSniper',
-        name: 'The Sniper',
-        description: 'Achieve a 10:1 R:R trade',
-        icon: <Zap className="h-6 w-6 text-teal-400" />,
-        earned: !!(trades && trades.some(t => {
-            if(!t.stopLoss || !t.takeProfit) return false;
-            const potentialRisk = Math.abs(t.entryPrice - t.stopLoss);
-            const potentialReward = Math.abs(t.takeProfit - t.entryPrice);
-            return potentialRisk > 0 && (potentialReward / potentialRisk) >= 10;
-        })),
-        points: 150,
+      id: 'theSniper',
+      name: 'The Sniper',
+      description: 'Achieve a 10:1 R:R trade',
+      icon: <Zap className="h-6 w-6 text-teal-400" />,
+      earned: !!(trades && trades.some(t => {
+        if (!t.stopLoss || !t.takeProfit) return false;
+        const potentialRisk = Math.abs(t.entryPrice - t.stopLoss);
+        const potentialReward = Math.abs(t.takeProfit - t.entryPrice);
+        return potentialRisk > 0 && (potentialReward / potentialRisk) >= 10;
+      })),
+      points: 150,
     },
     {
-        id: 'marketMaster',
-        name: 'Market Master',
-        description: 'Trade during a high-impact news event',
-        icon: <Activity className="h-6 w-6 text-red-400" />,
-        earned: !!(trades && trades.some(t => t.isHighImpactNews)),
-        points: 200,
+      id: 'marketMaster',
+      name: 'Market Master',
+      description: 'Trade during a high-impact news event',
+      icon: <Activity className="h-6 w-6 text-red-400" />,
+      earned: !!(trades && trades.some(t => t.isHighImpactNews)),
+      points: 200,
     },
     {
-        id: 'theMarathoner',
-        name: 'The Marathoner',
-        description: 'Hold a profitable trade for > 7 days',
-        icon: <Goal className="h-6 w-6 text-green-400" />,
-        earned: !!(trades && trades.some(t => t.holdingPeriodDays && t.holdingPeriodDays > 7 && calculatePnL(t) > 0)),
-        points: 75,
+      id: 'theMarathoner',
+      name: 'The Marathoner',
+      description: 'Hold a profitable trade for > 7 days',
+      icon: <Goal className="h-6 w-6 text-green-400" />,
+      earned: !!(trades && trades.some(t => t.holdingPeriodDays && t.holdingPeriodDays > 7 && calculatePnL(t) > 0)),
+      points: 75,
     },
     {
-        id: 'riskAverse',
-        name: 'Risk Averse',
-        description: '25 consecutive trades with < 1% risk',
-        icon: <ShieldAlert className="h-6 w-6 text-gray-400" />,
-        earned: (() => {
-            if (!trades) return false;
-            let consecutiveSafeTrades = 0;
-            for (const trade of trades) {
-                if (trade.riskPercentage && trade.riskPercentage < 1) {
-                    consecutiveSafeTrades++;
-                    if (consecutiveSafeTrades >= 25) return true;
-                } else {
-                    consecutiveSafeTrades = 0;
-                }
-            }
-            return false;
-        })(),
-        points: 125,
+      id: 'riskAverse',
+      name: 'Risk Averse',
+      description: '25 consecutive trades with < 1% risk',
+      icon: <ShieldAlert className="h-6 w-6 text-gray-400" />,
+      earned: (() => {
+        if (!trades) return false;
+        let consecutiveSafeTrades = 0;
+        for (const trade of trades) {
+          if (trade.riskPercentage && trade.riskPercentage < 1) {
+            consecutiveSafeTrades++;
+            if (consecutiveSafeTrades >= 25) return true;
+          } else {
+            consecutiveSafeTrades = 0;
+          }
+        }
+        return false;
+      })(),
+      points: 125,
     }
 
   ], [trades, totalTrades, maxDrawdown]);
@@ -204,7 +204,7 @@ export default function TradingAchievements({ trades, profile, isLoading }: Trad
   }, [badges]);
 
   useEffect(() => {
-    if (!firestore || !user || !profile || badges.length === 0) return;
+    if (!user || !profile || badges.length === 0) return;
 
     const earnedBadges = profile.achievements || {};
     const updatedAchievements = { ...earnedBadges };
@@ -215,21 +215,21 @@ export default function TradingAchievements({ trades, profile, isLoading }: Trad
         // New achievement unlocked
         changed = true;
         updatedAchievements[badge.id] = true;
-        
-        createNotification(firestore, user.uid, {
-            title: 'New Achievement Unlocked!',
-            message: `You've earned the "${badge.name}" badge.`,
-            type: 'success',
-            category: 'motivational',
-            icon: 'Award',
+
+        createNotification(null, user.id, {
+          title: 'New Achievement Unlocked!',
+          message: `You've earned the "${badge.name}" badge.`,
+          type: 'success',
+          category: 'motivational',
+          icon: 'Award',
         });
       }
     });
 
     if (changed) {
-      updateUserProfile(firestore, user.uid, { achievements: updatedAchievements });
+      updateUserProfile(user.id, { achievements: updatedAchievements });
     }
-  }, [badges, profile, firestore, user]);
+  }, [badges, profile, user]);
 
 
   if (isLoading) {
@@ -286,8 +286,8 @@ export default function TradingAchievements({ trades, profile, isLoading }: Trad
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             {badges.map(badge => (
               <Card key={badge.name} className={cn(
-                  "p-4 flex flex-col items-center justify-center text-center transition-all",
-                  badge.earned ? 'bg-card border-primary shadow-sm' : 'bg-muted/60'
+                "p-4 flex flex-col items-center justify-center text-center transition-all",
+                badge.earned ? 'bg-card border-primary shadow-sm' : 'bg-muted/60'
               )}>
                 <div className={cn("mb-2", !badge.earned && 'opacity-30')}>{badge.icon}</div>
                 <h4 className={cn("font-semibold text-sm", !badge.earned && 'text-muted-foreground')}>{badge.name}</h4>

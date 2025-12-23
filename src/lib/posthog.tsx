@@ -4,7 +4,7 @@ import posthog from 'posthog-js'
 import { PostHogProvider as PostHogJsProvider } from 'posthog-js/react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useEffect, Suspense } from 'react'
-import { useAuth } from '@/firebase'
+import { useSupabase } from '@/lib/supabase/provider'
 
 if (typeof window !== 'undefined') {
   posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
@@ -38,13 +38,13 @@ function PostHogPageview(): null {
 
 
 export function PostHogProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
+  const { user } = useSupabase();
 
   useEffect(() => {
     if (user) {
-        posthog.identify(user.uid, {
+        posthog.identify(user.id, {
             email: user.email,
-            name: user.displayName
+            name: user.user_metadata?.full_name || user.email
         });
     } else {
         posthog.reset();

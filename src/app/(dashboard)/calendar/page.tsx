@@ -3,13 +3,12 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { useFirebase, useMemoFirebase, useDoc } from '@/firebase';
-import { calculatePnL, formatCurrency } from '@/lib/trading-utils';
+import { useSupabase } from '@/lib/supabase/provider';
+import { calculatePnL, formatCurrency, parseDate } from '@/lib/trading-utils';
 import { Trade, UserProfile } from '@/lib/types';
 import { InfoCircledIcon, ChevronLeftIcon, ChevronRightIcon, ReloadIcon } from '@radix-ui/react-icons';
-import { Timestamp, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
-import { getUserProfileDocRef } from '@/lib/firebase/firestore-service';
 import { getUserTrades } from '@/lib/storage/trading-storage-service';
+import { getUserProfile } from '@/lib/storage/profile-storage-service';
 import DayTradesDrawer from '@/components/DayTradesDrawer';
 import MonthSummaryDrawer from '@/components/MonthSummaryDrawer';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -24,7 +23,7 @@ interface DayData {
 }
 
 export default function Calendar() {
-  const { firestore, user } = useFirebase();
+  const { user } = useSupabase();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDay, setSelectedDay] = useState<{ day: number, trades: Trade[] } | null>(null);
   const [showMonthSummary, setShowMonthSummary] = useState(false);
@@ -34,40 +33,49 @@ export default function Calendar() {
 
   const [trades, setTrades] = useState<Trade[]>([]);
   const [loadingTrades, setLoadingTrades] = useState(true);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [loadingProfile, setLoadingProfile] = useState(true);
 
   useEffect(() => {
-    const fetchTrades = () => {
-      if (!user?.uid) {
+    const fetchData = async () => {
+      if (!user?.id) {
         setTrades([]);
+        setProfile(null);
         setLoadingTrades(false);
+        setLoadingProfile(false);
         return;
       }
-      const fetchedTrades = getUserTrades(user.uid);
-      setTrades(fetchedTrades);
-      setLoadingTrades(false);
+
+      try {
+        const [fetchedTrades, fetchedProfile] = await Promise.all([
+          getUserTrades(user.id),
+          getUserProfile(user.id)
+        ]);
+        setTrades(fetchedTrades);
+        setProfile(fetchedProfile);
+      } catch (error) {
+        console.error('Error fetching calendar data:', error);
+      } finally {
+        setLoadingTrades(false);
+        setLoadingProfile(false);
+      }
     };
 
-    fetchTrades();
+    fetchData();
 
-    const handleStorageUpdate = () => fetchTrades();
+    const handleStorageUpdate = () => fetchData();
     window.addEventListener('localStorageUpdate', handleStorageUpdate);
     window.addEventListener('storage', handleStorageUpdate);
 
     // Poll for updates
-    const interval = setInterval(fetchTrades, 2000);
+    const interval = setInterval(fetchData, 5000);
 
     return () => {
       window.removeEventListener('localStorageUpdate', handleStorageUpdate);
       window.removeEventListener('storage', handleStorageUpdate);
       clearInterval(interval);
     };
-  }, [user?.uid]);
-
-  const profileDocRef = useMemoFirebase(() => {
-    if (!user?.uid || !firestore) return null;
-    return getUserProfileDocRef(firestore, user.uid);
-  }, [firestore, user?.uid]);
-  const { data: profile, isLoading: loadingProfile } = useDoc<UserProfile>(profileDocRef);
+  }, [user?.id]);
 
   const currency = profile?.currency || 'USD';
   const isLoading = loadingTrades || loadingProfile;
@@ -99,7 +107,7 @@ export default function Calendar() {
       const dayTrades = trades.filter(trade => {
         if (!trade || !trade.dateTime) return false;
         try {
-          const tradeDate = trade.dateTime instanceof Timestamp ? trade.dateTime.toDate() : new Date(trade.dateTime);
+          const tradeDate = parseDate(trade.dateTime);
           if (isNaN(tradeDate.getTime())) return false;
           return tradeDate.getFullYear() === day.getFullYear() &&
             tradeDate.getMonth() === day.getMonth() &&
@@ -135,7 +143,7 @@ export default function Calendar() {
     return trades.filter(trade => {
       if (!trade || !trade.dateTime) return false;
       try {
-        const tradeDate = trade.dateTime instanceof Timestamp ? trade.dateTime.toDate() : new Date(trade.dateTime);
+        const tradeDate = parseDate(trade.dateTime);
         if (isNaN(tradeDate.getTime())) return false;
         return tradeDate.getMonth() === currentMonth && tradeDate.getFullYear() === currentYear;
       } catch {
@@ -156,7 +164,7 @@ export default function Calendar() {
     const daysInMonth = new Date(targetYear, targetMonth + 1, 0).getDate();
 
     const monthTrades = trades.filter(trade => {
-      const tradeDate = trade.dateTime instanceof Timestamp ? trade.dateTime.toDate() : new Date(trade.dateTime || 0);
+      const tradeDate = parseDate(trade.dateTime);
       return tradeDate.getMonth() === targetMonth && tradeDate.getFullYear() === targetYear;
     });
 
@@ -164,7 +172,7 @@ export default function Calendar() {
 
     for (let day = 1; day <= daysInMonth; day++) {
       const dayTrades = monthTrades.filter(trade => {
-        const tradeDate = trade.dateTime instanceof Timestamp ? trade.dateTime.toDate() : new Date(trade.dateTime || 0);
+        const tradeDate = parseDate(trade.dateTime);
         return tradeDate.getDate() === day;
       });
 

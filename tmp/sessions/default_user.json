@@ -463,7 +463,7 @@
     "currency": "USD",
     "leverage": 100,
     "balance": 99208.23,
-    "equity": 104230.73,
+    "equity": 104207.97,
     "isReal": false
   },
   "openPositions": [
@@ -473,23 +473,37 @@
       "type": "Buy",
       "openTime": "2025.12.09 02:28",
       "openPrice": 1.16416,
-      "currentPrice": 1.17424,
+      "currentPrice": 1.1744,
       "sl": 0,
       "tp": 0,
       "lots": 5,
-      "swap": -17.5,
-      "profit": 5040,
+      "swap": -38.5,
+      "profit": 5120,
+      "comment": ""
+    },
+    {
+      "ticket": 989332842,
+      "symbol": "USDCHF",
+      "type": "Buy",
+      "openTime": "2025.12.18 08:27",
+      "openPrice": 0.79516,
+      "currentPrice": 0.79503,
+      "sl": 0,
+      "tp": 0,
+      "lots": 5,
+      "swap": 0,
+      "profit": -81.76,
       "comment": ""
     }
   ],
-  "lastUpdated": 1765499987794,
-  "lastHeartbeat": 1765499987794,
+  "lastUpdated": 1766039302976,
+  "lastHeartbeat": 1766039302976,
   "lastIp": "::ffff:127.0.0.1",
   "stats": {
-    "totalSyncs": 472,
-    "successfulSyncs": 472,
+    "totalSyncs": 12,
+    "successfulSyncs": 12,
     "failedSyncs": 0,
     "lastLatency": 0,
-    "dataVolume": 3387691
+    "dataVolume": 89494
   }
 }

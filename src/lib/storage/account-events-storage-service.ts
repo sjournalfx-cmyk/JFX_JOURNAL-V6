@@ -1,58 +1,11 @@
 /**
- * Account Events Storage Service - localStorage implementation
- * Replaces Firebase account events operations
+ * Account Events Storage Service - Supabase implementation
  */
 
 import { AccountEvent } from '@/lib/types';
-import { storage, generateId } from './local-storage-service';
-
-const STORAGE_KEY = 'jfx_account_events';
-
-const accountEventsStorage = {
-  getAll: (userId: string): AccountEvent[] => {
-    const all = storage.get<AccountEvent[]>(STORAGE_KEY, []) || [];
-    return all.filter(e => e.userId === userId);
-  },
-
-  getById: (userId: string, id: string): AccountEvent | null => {
-    const events = accountEventsStorage.getAll(userId);
-    return events.find(e => e.id === id) || null;
-  },
-
-  create: (userId: string, eventData: Omit<AccountEvent, 'id' | 'userId' | 'timestamp'>): string => {
-    const all = storage.get<AccountEvent[]>(STORAGE_KEY, []) || [];
-    const newEvent: AccountEvent = {
-      ...eventData,
-      id: generateId(),
-      userId,
-      timestamp: new Date().toISOString(),
-    };
-    all.push(newEvent);
-    storage.set(STORAGE_KEY, all);
-    return newEvent.id;
-  },
-
-  update: (userId: string, id: string, updates: Partial<AccountEvent>): void => {
-    const all = storage.get<AccountEvent[]>(STORAGE_KEY, []) || [];
-    const index = all.findIndex(e => e.id === id && e.userId === userId);
-    if (index === -1) throw new Error(`Account event with id ${id} not found`);
-    
-    all[index] = {
-      ...all[index],
-      ...updates,
-    };
-    storage.set(STORAGE_KEY, all);
-  },
-
-  delete: (userId: string, id: string): void => {
-    const all = storage.get<AccountEvent[]>(STORAGE_KEY, []) || [];
-    const filtered = all.filter(e => !(e.id === id && e.userId === userId));
-    storage.set(STORAGE_KEY, filtered);
-  },
-};
+import { supabase } from '@/lib/supabase/client';
 
 export const addInitialAccountEvent = async (
-  _firestore: any,
   userId: string,
   balance: number,
   currency: string,
@@ -65,9 +18,28 @@ export const addInitialAccountEvent = async (
     currency: currency,
     notes: 'Initial account funding.',
   };
-  accountEventsStorage.create(userId, eventData);
+
+  const { error } = await supabase
+    .from('account_events')
+    .insert([{ ...eventData, userId, timestamp: new Date().toISOString() }]);
+
+  if (error) throw error;
 };
 
-export const getUserAccountEvents = (userId: string): AccountEvent[] => {
-  return accountEventsStorage.getAll(userId);
+export const getUserAccountEvents = async (userId: string): Promise<AccountEvent[]> => {
+  if (!userId) return [];
+
+  const { data, error } = await supabase
+    .from('account_events')
+    .select('*')
+    .eq('userId', userId)
+    .order('timestamp', { ascending: false });
+
+  if (error) {
+    console.error('Error fetching account events:', error);
+    return [];
+  }
+
+  return data as AccountEvent[];
 };
+

@@ -3,22 +3,18 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Users, Clock, RefreshCw, Megaphone, MessageSquare, BarChart2, CheckCircle, Activity, UserCheck, Crown } from 'lucide-react';
-import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
-import { getAllUsersQuery } from '@/lib/firebase/trading-service';
+import { Users, Clock, RefreshCw, Megaphone, MessageSquare, BarChart2, CheckCircle, UserCheck, Crown, Loader2 } from 'lucide-react';
+import { useSupabase } from '@/lib/supabase/provider';
 import UserTable from './UserTable';
-import { Loader2 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import CreateAnnouncementForm from './CreateAnnouncementForm';
 import FeedbackManagement from './FeedbackManagement';
 import FeatureUsageAnalytics from './FeatureUsageAnalytics';
-import { getAnnouncementsQuery, getFeedbackQuery, getAllTrades, getFeatureUsageQuery } from '@/lib/firebase/admin-service';
+import { getAllUsers, getAnnouncements, getFeedback, getAllTrades, getFeatureUsage } from '@/lib/storage/admin-storage-service';
 import { Trade, UserProfile, Announcement, Feedback, FeatureUsage } from '@/lib/types';
 import { differenceInHours } from 'date-fns';
-import { Timestamp } from 'firebase/firestore';
 import NewUsersChart from './NewUsersChart';
-
 
 const StatCard = ({ title, value, icon, description }: { title: string; value: string; icon: React.ReactNode, description: string }) => (
   <Card>
@@ -34,37 +30,49 @@ const StatCard = ({ title, value, icon, description }: { title: string; value: s
 );
 
 export default function AdminDashboard() {
-  const { firestore } = useFirebase();
+  const { user } = useSupabase();
+  const [users, setUsers] = useState<UserProfile[]>([]);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [feedback, setFeedback] = useState<Feedback[]>([]);
+  const [featureUsage, setFeatureUsage] = useState<FeatureUsage[]>([]);
   const [allTrades, setAllTrades] = useState<Trade[]>([]);
-  const [tradesLoading, setTradesLoading] = useState(true);
 
-  const allUsersQuery = useMemoFirebase(() => firestore ? getAllUsersQuery(firestore) : null, [firestore]);
-  const announcementsQuery = useMemoFirebase(() => firestore ? getAnnouncementsQuery(firestore) : null, [firestore]);
-  const feedbackQuery = useMemoFirebase(() => firestore ? getFeedbackQuery(firestore) : null, [firestore]);
-  const featureUsageQuery = useMemoFirebase(() => firestore ? getFeatureUsageQuery(firestore) : null, [firestore]);
+  const [loading, setLoading] = useState(true);
 
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [
+        fetchedUsers,
+        fetchedAnnouncements,
+        fetchedFeedback,
+        fetchedTrades,
+        fetchedUsage
+      ] = await Promise.all([
+        getAllUsers(),
+        getAnnouncements(),
+        getFeedback(),
+        getAllTrades(),
+        getFeatureUsage()
+      ]);
 
-  const { data: users, isLoading: usersLoading, refetch: refetchUsers } = useCollection<UserProfile>(allUsersQuery);
-  const { data: announcements, isLoading: announcementsLoading, refetch: refetchAnnouncements } = useCollection<Announcement>(announcementsQuery);
-  const { data: feedback, isLoading: feedbackLoading, refetch: refetchFeedback } = useCollection<Feedback>(feedbackQuery);
-  const { data: featureUsage, isLoading: featureUsageLoading, refetch: refetchFeatureUsage } = useCollection<FeatureUsage>(featureUsageQuery);
-  
-  const fetchAllTrades = useCallback(async () => {
-    if (!firestore) return;
-    setTradesLoading(true);
-    const trades = await getAllTrades(firestore);
-    setAllTrades(trades);
-    setTradesLoading(false);
-  }, [firestore]);
+      setUsers(fetchedUsers);
+      setAnnouncements(fetchedAnnouncements);
+      setFeedback(fetchedFeedback);
+      setAllTrades(fetchedTrades);
+      setFeatureUsage(fetchedUsage);
+    } catch (error) {
+      console.error('Error fetching admin data:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    if (firestore) {
-      fetchAllTrades();
-    }
-  }, [firestore, fetchAllTrades]);
+    fetchData();
+  }, [fetchData]);
 
-
-  const isLoading = usersLoading || announcementsLoading || feedbackLoading || tradesLoading || featureUsageLoading;
+  const isLoading = loading;
 
   const { freeUsers, proUsers, premiumUsers, totalUsersCount } = useMemo(() => {
     if (!users) return { freeUsers: 0, proUsers: 0, premiumUsers: 0, totalUsersCount: 0 };
@@ -81,17 +89,16 @@ export default function AdminDashboard() {
     const winningTrades = allTrades.filter(t => (t.pnl || 0) > 0).length;
     return `${((winningTrades / allTrades.length) * 100).toFixed(1)}%`;
   }, [allTrades]);
-  
-  const recentLogins = useMemo(() => {
-      if (!users) return 0;
-      const now = new Date();
-      return users.filter(user => {
-          if (!user.lastLogin) return false;
-          const lastLoginDate = user.lastLogin instanceof Timestamp ? user.lastLogin.toDate() : new Date(user.lastLogin);
-          return differenceInHours(now, lastLoginDate) <= 24;
-      }).length;
-  }, [users]);
 
+  const recentLogins = useMemo(() => {
+    if (!users) return 0;
+    const now = new Date();
+    return users.filter(user => {
+      if (!user.lastLogin) return false;
+      const lastLoginDate = new Date(user.lastLogin as string);
+      return differenceInHours(now, lastLoginDate) <= 24;
+    }).length;
+  }, [users]);
 
   const stats = {
     totalUsers: totalUsersCount.toLocaleString(),
@@ -101,22 +108,18 @@ export default function AdminDashboard() {
     recentLogins: recentLogins.toLocaleString(),
   };
 
-  const handleRefresh = useCallback(() => {
-    refetchUsers();
-    refetchAnnouncements();
-    refetchFeedback();
-    fetchAllTrades();
-    refetchFeatureUsage();
-  }, [refetchUsers, refetchAnnouncements, refetchFeedback, fetchAllTrades, refetchFeatureUsage]);
+  const handleRefresh = () => {
+    fetchData();
+  };
 
   return (
     <div>
-        <div className="flex justify-end mb-4">
-            <Button variant="outline" onClick={handleRefresh} disabled={isLoading}>
-                <RefreshCw className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
-                Refresh Data
-            </Button>
-        </div>
+      <div className="flex justify-end mb-4">
+        <Button variant="outline" onClick={handleRefresh} disabled={isLoading}>
+          <RefreshCw className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+          Refresh Data
+        </Button>
+      </div>
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
         <StatCard
           title="Total Users"
@@ -174,8 +177,8 @@ export default function AdminDashboard() {
         />
       </div>
 
-       <div className="mt-8">
-        <NewUsersChart users={users || []} isLoading={usersLoading} />
+      <div className="mt-8">
+        <NewUsersChart users={users || []} isLoading={isLoading} />
       </div>
 
       <Tabs defaultValue="users" className="mt-8">
@@ -193,12 +196,12 @@ export default function AdminDashboard() {
               <CardTitle>User Management</CardTitle>
             </CardHeader>
             <CardContent>
-              {usersLoading ? (
-                  <div className="flex justify-center items-center h-64">
-                      <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                  </div>
+              {isLoading ? (
+                <div className="flex justify-center items-center h-64">
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                </div>
               ) : (
-                  <UserTable users={users || []} onActionComplete={refetchUsers} />
+                <UserTable users={users || []} onActionComplete={fetchData} />
               )}
             </CardContent>
           </Card>
@@ -209,7 +212,7 @@ export default function AdminDashboard() {
               <CardTitle>Create Announcement</CardTitle>
             </CardHeader>
             <CardContent>
-              <CreateAnnouncementForm onAnnouncementCreated={refetchAnnouncements} />
+              <CreateAnnouncementForm onAnnouncementCreated={fetchData} />
             </CardContent>
           </Card>
         </TabsContent>
@@ -219,20 +222,17 @@ export default function AdminDashboard() {
               <CardTitle>Feedback Management</CardTitle>
             </CardHeader>
             <CardContent>
-              <FeedbackManagement feedback={feedback || []} isLoading={feedbackLoading} onStatusChange={refetchFeedback} />
+              <FeedbackManagement feedback={feedback || []} isLoading={loading} onStatusChange={fetchData} />
             </CardContent>
           </Card>
         </TabsContent>
         <TabsContent value="analytics" className="mt-4">
-            <FeatureUsageAnalytics 
-              usageData={featureUsage || []} 
-              users={users || []} 
-              isLoading={featureUsageLoading || usersLoading} 
-              onRefresh={() => {
-                refetchFeatureUsage();
-                refetchUsers();
-              }}
-            />
+          <FeatureUsageAnalytics
+            usageData={featureUsage || []}
+            users={users || []}
+            isLoading={loading}
+            onRefresh={fetchData}
+          />
         </TabsContent>
       </Tabs>
     </div>

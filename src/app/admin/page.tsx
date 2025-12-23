@@ -3,7 +3,7 @@
 import React from 'react';
 import AdminDashboard from '@/components/admin/AdminDashboard';
 import ClientPortalShell from '@/components/admin/ClientPortalShell';
-import { useFirebase } from '@/firebase';
+import { useSupabase } from '@/lib/supabase/provider';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ShieldAlert, Loader2 } from 'lucide-react';
 import Link from 'next/link';
@@ -23,8 +23,8 @@ function AccessDenied() {
           <p className="text-center text-destructive/90">
             You do not have permission to view this page. This area is restricted to administrators only.
           </p>
-           <Button asChild className="w-full mt-4">
-              <Link href="/">Go to Dashboard</Link>
+          <Button asChild className="w-full mt-4">
+            <Link href="/">Go to Dashboard</Link>
           </Button>
         </CardContent>
       </Card>
@@ -33,18 +33,18 @@ function AccessDenied() {
 }
 
 function LoadingSpinner() {
-    return (
-        <div className="flex items-center justify-center h-full">
-            <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        </div>
-    );
+  return (
+    <div className="flex items-center justify-center h-full">
+      <Loader2 className="h-12 w-12 animate-spin text-primary" />
+    </div>
+  );
 }
 
 export default function AdminPage() {
-  const { user, isLoading } = useFirebase();
-  
+  const { user, isLoading } = useSupabase();
+
   if (isLoading) {
-      return <LoadingSpinner />;
+    return <LoadingSpinner />;
   }
 
   const isAdmin = true;

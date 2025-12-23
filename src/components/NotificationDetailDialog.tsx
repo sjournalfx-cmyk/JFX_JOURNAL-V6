@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AppNotification } from '@/lib/types';
 import { format } from 'date-fns';
-import { Timestamp } from 'firebase/firestore';
 
 interface NotificationDetailDialogProps {
     isOpen: boolean;
@@ -17,9 +16,7 @@ interface NotificationDetailDialogProps {
 
 export default function NotificationDetailDialog({ isOpen, onClose, notification }: NotificationDetailDialogProps) {
     if (!notification) return null;
-    const notificationDate = notification.createdAt instanceof Timestamp 
-        ? notification.createdAt.toDate() 
-        : new Date(notification.createdAt);
+    const notificationDate = new Date(notification.createdAt);
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>

@@ -2,8 +2,7 @@
 'use server';
 
 import { ai } from '../genkit';
-import { checkAndDecrementCredit } from '../../lib/firebase/functions';
-import { getFirebaseServices } from '../../lib/firebase/config';
+import { checkAndDecrementCredit } from '../../lib/supabase/functions';
 import { z } from 'genkit';
 
 const CoachingSessionInputSchema = z.object({
@@ -27,10 +26,10 @@ export type CoachingSessionInput = z.infer<typeof CoachingSessionInputSchema>;
 export type CoachingSessionOutput = z.infer<typeof CoachingSessionOutputSchema>;
 
 const prompt = ai.definePrompt({
-    name: 'generateCoachingSessionPrompt',
-    input: {schema: CoachingSessionInputSchema},
-    output: {schema: CoachingSessionOutputSchema},
-    prompt: `
+  name: 'generateCoachingSessionPrompt',
+  input: { schema: CoachingSessionInputSchema },
+  output: { schema: CoachingSessionOutputSchema },
+  prompt: `
 You are an expert trading coach. Based on the following trading performance data, generate a personalized coaching session.
 
 User Profile:
@@ -83,10 +82,8 @@ export const generateCoachingSession = ai.defineFlow(
       throw new Error('User not authenticated');
     }
 
-    const { db } = getFirebaseServices();
-
     // Check and decrement AI credits
-    const hasCredits = await checkAndDecrementCredit(db, input.userId);
+    const hasCredits = await checkAndDecrementCredit(input.userId, 'generate_coaching_session');
     if (!hasCredits) {
       throw new Error('You have reached your daily limit for AI insights. Please try again tomorrow.');
     }

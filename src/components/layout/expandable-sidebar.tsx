@@ -22,11 +22,12 @@ import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { useFirebase, useDoc, useMemoFirebase } from '@/firebase/provider';
+import { useSupabase } from '@/lib/supabase/provider';
+import { useLocalDoc } from '@/hooks/use-local-storage-data';
 import { Badge } from '../ui/badge';
-import { getUserProfileDocRef } from '@/lib/firebase/trading-service';
+import { getUserProfileDocRef } from '@/lib/storage/profile-storage-service';
 import { UserProfile } from '@/lib/types';
-import { logout } from '@/lib/firebase/auth-service';
+import { logout } from '@/lib/supabase/auth-service';
 import { useToast } from '@/hooks/use-toast';
 
 type View = 'dashboard' | 'analytics' | 'journal' | 'plan' | 'trades' | 'charts' | 'profile' | string;
@@ -49,11 +50,12 @@ interface MenuItem {
 }
 
 export default function ExpandableSidebar({ isExpanded, setIsExpanded, pathname, currentView, onNavigate }: ExpandableSidebarProps) {
-  const { user, firestore, auth } = useFirebase();
+  const { user: supabaseUser } = useSupabase();
+  const user = supabaseUser ? { uid: supabaseUser.id, email: supabaseUser.email } : null;
   const { toast } = useToast();
 
-  const profileDocRef = useMemoFirebase(() => user && firestore ? getUserProfileDocRef(firestore, user.uid) : null, [firestore, user]);
-  const { data: profile } = useDoc<UserProfile>(profileDocRef);
+  const profileDocRef = useMemo(() => user ? getUserProfileDocRef(user.uid) : null, [user]);
+  const { data: profile } = useLocalDoc<UserProfile>(profileDocRef);
 
   const isAdmin = useMemo(() => user?.uid === process.env.NEXT_PUBLIC_ADMIN_UID, [user]);
 
@@ -79,8 +81,7 @@ export default function ExpandableSidebar({ isExpanded, setIsExpanded, pathname,
   }, [menuItems]);
 
   const handleLogout = async () => {
-    if (!auth) return;
-    await logout(auth);
+    await logout();
     toast({ title: 'Logged Out', description: 'You have been successfully logged out.' });
   };
 

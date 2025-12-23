@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import mermaid from 'mermaid';
-import { getDiagrams, createDiagram, updateDiagram, deleteDiagram } from '@/lib/firebase/diagram-service';
+import { getDiagrams, createDiagram, updateDiagram, deleteDiagram } from '@/lib/storage/diagram-storage-service';
 import { diagramTemplates } from '@/lib/mermaid-templates';
 import { formatDistanceToNow } from 'date-fns';
 import { Button } from '@/components/ui/button';
@@ -25,7 +25,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { generateMermaidDiagramFlow, fixMermaidDiagramFlow } from '@/ai/flows';
-import { useFirebase } from '@/firebase';
+import { useSupabase } from '@/lib/supabase/provider';
 import { useToast } from '@/hooks/use-toast';
 import {
   LayoutTemplate,
@@ -63,7 +63,7 @@ interface DiagramEditorProps {
 }
 
 const DiagramEditor = ({ isDarkMode: propIsDarkMode }: DiagramEditorProps = {}) => {
-  const { user } = useFirebase();
+  const { user } = useSupabase();
   const { toast } = useToast();
   const { isDark: hookIsDark } = useTheme();
   const [code, setCode] = useState('graph TD\n  A[Start] --> B[End]');
@@ -123,7 +123,7 @@ const DiagramEditor = ({ isDarkMode: propIsDarkMode }: DiagramEditorProps = {}) 
   const loadSavedDiagrams = async () => {
     if (!user) return;
     try {
-      const diagrams = await getDiagrams(user.uid);
+      const diagrams = await getDiagrams(user.id);
       setSavedDiagrams(diagrams);
     } catch (error) {
       console.error('Error loading diagrams:', error);
@@ -142,14 +142,17 @@ const DiagramEditor = ({ isDarkMode: propIsDarkMode }: DiagramEditorProps = {}) 
       const diagramData = {
         name: newDiagramName,
         code,
-        userId: user.uid,
+        userId: user.id,
+        category: 'General', // Default category
       };
       if (currentDiagram) {
         await updateDiagram(currentDiagram.id, diagramData);
         toast({ title: 'Success', description: 'Diagram updated successfully' });
       } else {
-        const newDiagram = await createDiagram(diagramData);
-        setCurrentDiagram(newDiagram);
+        const newDiagram = await createDiagram(user.id, diagramData);
+        // Note: createDiagram returns string (id), not the object.
+        // We need to fetch it or construct it.
+        // For now, let's reload.
         toast({ title: 'Success', description: 'Diagram saved successfully' });
       }
       await loadSavedDiagrams();
@@ -252,15 +255,15 @@ const DiagramEditor = ({ isDarkMode: propIsDarkMode }: DiagramEditorProps = {}) 
     try {
       let generatedCode;
       if (mode === 'new') {
-        generatedCode = await generateMermaidDiagramFlow(prompt, user.uid);
+        generatedCode = await generateMermaidDiagramFlow(prompt, user.id);
       } else {
         generatedCode = await fixMermaidDiagramFlow({
           code,
           instruction: prompt || "Optimize layout and fix any syntax errors."
-        }, user.uid);
+        }, user.id);
       }
-      
-      if(generatedCode) {
+
+      if (generatedCode) {
         setCode(generatedCode);
       } else {
         throw new Error("AI returned empty code.");
@@ -639,7 +642,7 @@ const DiagramEditor = ({ isDarkMode: propIsDarkMode }: DiagramEditorProps = {}) 
                     <>
                       <p className="font-semibold">{diagram.name}</p>
                       <p className="text-sm text-muted-foreground">
-                        Last updated {diagram.updatedAt ? formatDistanceToNow(new Date(diagram.updatedAt instanceof Date ? diagram.updatedAt : diagram.updatedAt.toDate()), { addSuffix: true }) : 'a while ago'}
+                        Last updated {diagram.updatedAt ? formatDistanceToNow(new Date(diagram.updatedAt), { addSuffix: true }) : 'a while ago'}
                       </p>
                     </>
                   )}

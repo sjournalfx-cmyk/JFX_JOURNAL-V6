@@ -1,6 +1,6 @@
 
 import type { Metadata } from 'next';
-import { FirebaseClientProvider } from '@/firebase/client-provider';
+import { SupabaseProvider } from '@/lib/supabase/provider';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { Inter } from 'next/font/google';
@@ -41,12 +41,12 @@ export default function RootLayout({
       >
         <Dialog>
           <ErrorBoundary>
-            <FirebaseClientProvider>
+            <SupabaseProvider>
               <PostHogProvider>
                 <main>{children}</main>
               </PostHogProvider>
               <Toaster />
-            </FirebaseClientProvider>
+            </SupabaseProvider>
           </ErrorBoundary>
         </Dialog>
       </body>

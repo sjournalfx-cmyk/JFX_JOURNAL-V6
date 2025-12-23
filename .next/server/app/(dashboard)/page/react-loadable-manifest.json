@@ -3,23 +3,23 @@
     "id": "[project]/Downloads/JFX-JOURNAL-4.1/src/components/AiInsightsPage.tsx [app-client] (ecmascript, next/dynamic entry)",
     "files": [
       "static/chunks/Downloads_JFX-JOURNAL-4_1_ff26c537._.js",
-      "static/chunks/Downloads_JFX-JOURNAL-4_1_src_components_AiInsightsPage_tsx_46e29ba2._.js"
+      "static/chunks/Downloads_JFX-JOURNAL-4_1_src_components_AiInsightsPage_tsx_ee99422b._.js"
     ]
   },
   "[project]/Downloads/JFX-JOURNAL-4.1/src/components/LogTradeFormPage.tsx [app-client] (ecmascript, next/dynamic entry)": {
     "id": "[project]/Downloads/JFX-JOURNAL-4.1/src/components/LogTradeFormPage.tsx [app-client] (ecmascript, next/dynamic entry)",
     "files": [
-      "static/chunks/Downloads_JFX-JOURNAL-4_1_src_dec080f2._.js",
+      "static/chunks/Downloads_JFX-JOURNAL-4_1_src_3525dcff._.js",
       "static/chunks/39eec_469d81c3._.js",
-      "static/chunks/Downloads_JFX-JOURNAL-4_1_src_components_LogTradeFormPage_tsx_46e29ba2._.js"
+      "static/chunks/Downloads_JFX-JOURNAL-4_1_src_components_LogTradeFormPage_tsx_ee99422b._.js"
     ]
   },
   "[project]/Downloads/JFX-JOURNAL-4.1/src/components/TradeHistoryPage.tsx [app-client] (ecmascript, next/dynamic entry)": {
     "id": "[project]/Downloads/JFX-JOURNAL-4.1/src/components/TradeHistoryPage.tsx [app-client] (ecmascript, next/dynamic entry)",
     "files": [
-      "static/chunks/Downloads_JFX-JOURNAL-4_1_src_510b63de._.js",
+      "static/chunks/Downloads_JFX-JOURNAL-4_1_src_components_b194e638._.js",
       "static/chunks/39eec_ea07cda9._.js",
-      "static/chunks/Downloads_JFX-JOURNAL-4_1_src_components_TradeHistoryPage_tsx_46e29ba2._.js"
+      "static/chunks/Downloads_JFX-JOURNAL-4_1_src_components_TradeHistoryPage_tsx_ee99422b._.js"
     ]
   }
 }

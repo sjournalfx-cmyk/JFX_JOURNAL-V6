@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { AreaChart, Area, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
+import { AreaChart, Area, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, Label } from 'recharts';
 import { calculateEquityCurve, formatCurrency } from '@/lib/trading-utils';
 import { Trade, UserProfile } from '@/lib/types';
 import { CustomXAxis, CustomYAxis } from '@/components/analytics/charts/ChartAxes';
@@ -47,49 +47,58 @@ const EquityChart: React.FC<EquityChartProps> = ({ trades, profile, currency, on
   if (!profile) return null;
 
   return (
-    <div className="w-full h-full min-h-[300px]">
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart
-          data={data}
-          margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
-          onClick={handleChartClick}
-        >
-          <defs>
-            <linearGradient id="colorEquity" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
-              <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-          <CustomXAxis
-            dataKey="date"
-            tickFormatter={(str) => format(new Date(str), 'MMM d')}
-          />
-          <CustomYAxis
-            domain={['auto', 'auto']}
-            tickFormatter={(val) => formatCurrency(val, currency, 0)}
-          />
-          <Tooltip
-            content={<ChartTooltip currency={currency} label="Equity" />}
-            cursor={{ stroke: 'hsl(var(--muted-foreground))', strokeWidth: 1, strokeDasharray: '4 4' }}
-          />
-          <ReferenceLine
-            y={profile.accountBalance}
-            stroke="hsl(var(--muted-foreground))"
-            strokeDasharray="3 3"
-            label={{ position: 'insideBottomRight', value: 'Initial Balance', fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
-          />
-          <Area
-            type="monotone"
-            dataKey="equity"
-            stroke="hsl(var(--primary))"
-            strokeWidth={2}
-            fillOpacity={1}
-            fill="url(#colorEquity)"
-            name="Equity"
-          />
-        </AreaChart>
-      </ResponsiveContainer>
+    <div className="w-full h-full flex flex-col">
+      <div className="flex-1 min-h-0">
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart
+            data={data}
+            margin={{ top: 10, right: 20, left: 10, bottom: 20 }}
+            onClick={handleChartClick}
+          >
+            <defs>
+              <linearGradient id="colorEquity" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
+                <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+            <CustomXAxis
+              dataKey="date"
+              tickFormatter={(str) => format(new Date(str), 'MMM d')}
+            >
+              <Label value="Date" offset={0} position="insideBottom" style={{ fill: 'hsl(var(--muted-foreground))', fontSize: '12px' }} />
+            </CustomXAxis>
+            <CustomYAxis
+              domain={['auto', 'auto']}
+              tickFormatter={(val) => formatCurrency(val, currency, 0)}
+            >
+              <Label value="Equity" angle={-90} position="insideLeft" style={{ fill: 'hsl(var(--muted-foreground))', fontSize: '12px' }} />
+            </CustomYAxis>
+            <Tooltip
+              content={<ChartTooltip currency={currency} label="Equity" />}
+              cursor={{ stroke: 'hsl(var(--muted-foreground))', strokeWidth: 1, strokeDasharray: '4 4' }}
+            />
+            <ReferenceLine
+              y={profile.accountBalance}
+              stroke="hsl(var(--muted-foreground))"
+              strokeDasharray="3 3"
+              label={{ position: 'insideBottomRight', value: 'Initial Balance', fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
+            />
+            <Area
+              type="monotone"
+              dataKey="equity"
+              stroke="hsl(var(--primary))"
+              strokeWidth={2}
+              fillOpacity={1}
+              fill="url(#colorEquity)"
+              name="Equity"
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+      <div className="text-center text-xs text-muted-foreground mt-2">
+        Track the growth of your account balance over time.
+      </div>
     </div>
   );
 };
